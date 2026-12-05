@@ -18,6 +18,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Duration;
 import java.time.LocalDate;
@@ -105,7 +107,7 @@ public class MatchClosureAdapter implements MatchClosurePort {
         userRepository.save(loser);
 
         if ("QUEUE".equals(matchType)) {
-            jdbcTemplate.execute("REFRESH MATERIALIZED VIEW CONCURRENTLY leaderboard");
+            refreshLeaderboardAfterCommit(gameId);
         }
 
         Duration duration = game.getStartedAt() != null
@@ -116,6 +118,33 @@ public class MatchClosureAdapter implements MatchClosurePort {
 
         log.info("Game {} closed: winner={} loser={} matchType={}", gameId, winnerId, loserId, matchType);
         return results;
+    }
+
+    /**
+     * The view must be refreshed once the new ratings are committed: running it
+     * inside the closing transaction happens before JPA flushes them, so the
+     * leaderboard would keep the previous ELO.
+     */
+    private void refreshLeaderboardAfterCommit(Long gameId) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            refreshLeaderboard(gameId);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                refreshLeaderboard(gameId);
+            }
+        });
+    }
+
+    /** Best-effort: a failed refresh must not break an already closed match. */
+    private void refreshLeaderboard(Long gameId) {
+        try {
+            jdbcTemplate.execute("REFRESH MATERIALIZED VIEW CONCURRENTLY leaderboard");
+        } catch (RuntimeException ex) {
+            log.warn("Leaderboard refresh failed after closing game {}", gameId, ex);
+        }
     }
 
     private User findUser(Long userId, String label) {
