@@ -8,6 +8,7 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 @Slf4j
 @Service
@@ -19,8 +20,15 @@ public class EmailService {
     @Value("${spring.mail.username}")
     private String fromAddress;
 
+    // Solo true en el modo demo (docker-compose.demo.yml). Default false (seguro).
+    @Value("${codemon.mail.log-codes-without-smtp:false}")
+    private boolean logCodesWithoutSmtp;
+
     @Async
     public void send2FACode(String toEmail, String code) {
+        if (loggedInsteadOfSent("2FA", toEmail, code)) {
+            return;
+        }
         try {
             SimpleMailMessage message = new SimpleMailMessage();
             message.setFrom(fromAddress);
@@ -61,6 +69,9 @@ public class EmailService {
 
     @Async
     public void sendVerificationCode(String toEmail, String code) {
+        if (loggedInsteadOfSent("verificación", toEmail, code)) {
+            return;
+        }
         try {
             SimpleMailMessage message = new SimpleMailMessage();
             message.setFrom(fromAddress);
@@ -77,5 +88,14 @@ public class EmailService {
         } catch (MailException e) {
             log.error("Failed to send verification email to {}: {}", toEmail, e.getMessage());
         }
+    }
+
+    /** Escribe el código en el log solo si el modo demo lo habilita y no hay usuario SMTP. */
+    private boolean loggedInsteadOfSent(String kind, String toEmail, String code) {
+        if (!logCodesWithoutSmtp || StringUtils.hasText(fromAddress)) {
+            return false;
+        }
+        log.warn("[DEMO sin SMTP] Código de {} para {}: {}", kind, toEmail, code);
+        return true;
     }
 }
