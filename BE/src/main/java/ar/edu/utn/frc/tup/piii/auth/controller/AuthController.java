@@ -15,6 +15,7 @@ import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.auth.service.AuthService;
 import ar.edu.utn.frc.tup.piii.auth.service.EmailVerificationService;
 import ar.edu.utn.frc.tup.piii.auth.service.PasswordResetService;
+import ar.edu.utn.frc.tup.piii.shared.net.ClientIp;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -39,7 +40,7 @@ public class AuthController {
     @PostMapping("/register")
     public ResponseEntity<Map<String, Object>> register(@Valid @RequestBody RegisterRequest request,
                                                         HttpServletRequest httpRequest) {
-        AuthResponse response = authService.register(request, extractClientIp(httpRequest), extractUserAgent(httpRequest), extractAcceptLanguage(httpRequest));
+        AuthResponse response = authService.register(request, ClientIp.from(httpRequest), extractUserAgent(httpRequest), extractAcceptLanguage(httpRequest));
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
                 "message", "User registered successfully",
                 "accessToken", response.accessToken(),
@@ -52,7 +53,7 @@ public class AuthController {
     public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request,
                                                HttpServletRequest httpRequest) {
         return ResponseEntity.ok(authService.login(request,
-                extractClientIp(httpRequest), extractUserAgent(httpRequest), extractAcceptLanguage(httpRequest)));
+                ClientIp.from(httpRequest), extractUserAgent(httpRequest), extractAcceptLanguage(httpRequest)));
     }
 
     @PostMapping("/2fa/verify")
@@ -60,7 +61,7 @@ public class AuthController {
                                                   HttpServletRequest httpRequest) {
         return ResponseEntity.ok(authService.verify2FA(
                 request.verificationToken(), request.code(),
-                extractClientIp(httpRequest), extractUserAgent(httpRequest), extractAcceptLanguage(httpRequest)));
+                ClientIp.from(httpRequest), extractUserAgent(httpRequest), extractAcceptLanguage(httpRequest)));
     }
 
     @PostMapping("/refresh")
@@ -82,7 +83,7 @@ public class AuthController {
                                                     HttpServletRequest httpRequest) {
         User verifiedUser = emailVerificationService.verifyCode(request.email(), request.code());
         return ResponseEntity.ok(authService.issueTokensAndTrustIp(
-                verifiedUser, extractClientIp(httpRequest), extractUserAgent(httpRequest), extractAcceptLanguage(httpRequest)));
+                verifiedUser, ClientIp.from(httpRequest), extractUserAgent(httpRequest), extractAcceptLanguage(httpRequest)));
     }
 
     @PostMapping("/resend-code")
@@ -107,16 +108,8 @@ public class AuthController {
     public ResponseEntity<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request,
                                               HttpServletRequest httpRequest) {
         User user = passwordResetService.resetPassword(request.email(), request.code(), request.newPassword());
-        authService.trustClientIp(user, extractClientIp(httpRequest));
+        authService.trustClientIp(user, ClientIp.from(httpRequest));
         return ResponseEntity.ok().build();
-    }
-
-    private String extractClientIp(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
-        }
-        return request.getRemoteAddr();
     }
 
     private String extractUserAgent(HttpServletRequest request) {
