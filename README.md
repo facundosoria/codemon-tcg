@@ -203,7 +203,7 @@ La primera vez la API descarga las imágenes de las cartas y tarda unos minutos 
 | Servicio | URL |
 |---|---|
 | Juego | <http://localhost:8088> |
-| Grafana | <http://localhost:3000> |
+| Grafana (`GRAFANA_USER` / `GRAFANA_PASSWORD` del `.env`; en el de ejemplo, `admin` / `admin`) | <http://localhost:3000> |
 | Prometheus | <http://localhost:9090> |
 
 ### Entrar en modo demo (sin correo)
@@ -217,7 +217,7 @@ docker compose -f docker-compose.yml -f docker-compose.demo.yml --env-file .env 
 | Camino | Pasos |
 |---|---|
 | Cuenta nueva (recomendado: trae mazos iniciales) | Registrarse en <http://localhost:8088> con cualquier correo, buscar el código en el log y cargarlo en la pantalla de verificación |
-| Cuenta sembrada con toda la colección | Usuario `master`, contraseña `master1234`. Al entrar desde una IP nueva pide el 2FA: el código está en el log |
+| Cuenta sembrada con toda la colección (sin mazos armados) | Usuario `master`, contraseña `master1234`. Al entrar desde una IP nueva pide el 2FA: el código está en el log. Para jugar hay que armar un mazo primero |
 
 El código solo se escribe en el log si lo habilita [`docker-compose.demo.yml`](docker-compose.demo.yml) **y** `EMAIL_USERNAME` está vacío ([`EmailService`](BE/src/main/java/ar/edu/utn/frc/tup/piii/auth/service/EmailService.java)). La demo es para uso local: `master` tiene una contraseña pública.
 
