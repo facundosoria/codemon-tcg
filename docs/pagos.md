@@ -14,8 +14,6 @@ Código: [`shop`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/shop) ([`MpPayment
 
 ![Paquetes de monedas](media/monedas.gif)
 
-<!-- GIF: mercadopago-checkout.gif — pago en sandbox, vuelta a la tienda con el saldo actualizado e historial, sin mail del comprador ni datos de tarjeta -->
-
 ### Flujo
 
 ```mermaid
