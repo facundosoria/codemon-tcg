@@ -15,7 +15,6 @@ Código: [`shop`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/shop) ([`MpPayment
 ![Paquetes de monedas](media/monedas.gif)
 
 <!-- GIF: mercadopago-checkout.gif — pago en sandbox, vuelta a la tienda con el saldo actualizado e historial, sin mail del comprador ni datos de tarjeta -->
-*Falta el GIF del checkout.*
 
 ### Flujo
 
@@ -83,10 +82,10 @@ La API tiene además un sobre diario sin costo con espera de 24 h en Redis ([`Bo
 
 En el front, [`pack-opening-overlay`](../FE/src/app/features/shop/components/pack-opening-overlay/pack-opening-overlay.component.ts) maneja la apertura por fases: selección, introducción, apertura, revelado carta por carta con un giro de dos caras, resumen por sobre y resumen total, con sonidos según la rareza.
 
-![Compra y apertura](media/sobres.gif)
+![Compra de un sobre con confirmación del saldo](media/sobres-compra.gif)
 
-<!-- GIF: sobres-revelado.gif — revelado carta por carta y resumen, por debajo de 10 MB -->
-*Falta el GIF del revelado.*
+![Revelado de las cinco cartas y resumen del sobre](media/sobres-revelado.gif)
+
 
 ## Colección y mazos
 
@@ -107,4 +106,6 @@ El constructor del front aplica las mismas reglas mientras se arma. Para jugar c
 - **Autocompletar:** recorre las cartas disponibles y agrega respetando lo que el usuario tiene y los límites, hasta 60. No busca la mejor combinación.
 - El borrador se guarda en el navegador, y se puede copiar un mazo o marcarlo como favorito.
 
-![Constructor de mazos](media/mazos.gif)
+![Constructor de mazos: cartas agregadas con la lista de requisitos](media/mazos-constructor.gif)
+
+![Autocompletado hasta 60 cartas, guardado y borrado de un mazo](media/mazos-guardar.gif)
