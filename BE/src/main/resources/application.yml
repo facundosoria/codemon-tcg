@@ -121,6 +121,10 @@ app:
 
 codemon:
   frontend-url: ${FRONTEND_URL:http://localhost:8088}
+  mail:
+    # Modo demo sin correo: con esto en true Y sin usuario SMTP, los códigos de verificación
+    # y 2FA se escriben en el log. Default seguro (false); solo lo activa docker-compose.demo.yml.
+    log-codes-without-smtp: ${LOG_CODES_WITHOUT_SMTP:false}
   auth:
     # Step-up 2FA por IP nueva. Default seguro (false). Solo el perfil `e2e` lo pone en true
     # para permitir login automatizado en tests E2E. Producción no lo activa.
