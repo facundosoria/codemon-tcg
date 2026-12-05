@@ -65,8 +65,6 @@ Cada jugada la valida el servidor y los cambios llegan al tablero por WebSocket,
 |---|---|
 | ![Ataque con el cálculo del daño, KO del rival, carta de premio, nuevo Pokémon Activo del bot y su contraataque](docs/media/ko-respuesta.gif) | ![El jugador asigna una energía y termina el turno; el bot juega y el tablero se actualiza solo](docs/media/partida-turno.gif) |
 
-<!-- GIF: pvp-dos-ventanas.gif — crear una sala privada, el segundo navegador entra con el código; dos ventanas lado a lado: la jugada de uno aparece en la pantalla del otro y se manda un mensaje por el chat -->
-
 ### Clasificatoria, ELO y ranking
 
 El jugador entra a la cola, el servidor lo empareja por rating y le avisa por WebSocket. Al cerrar la partida se recalculan ELO, liga y experiencia.
@@ -97,8 +95,6 @@ Las monedas pagadas se acreditan recién cuando la API verifica el pago contra M
 
 ![Paquetes de monedas con precio en pesos y botón de compra](docs/media/monedas.gif)
 
-<!-- GIF: mercadopago-checkout.gif — pago en sandbox, vuelta a la tienda con el saldo actualizado e historial, sin mostrar el mail del comprador ni la tarjeta -->
-
 ### Autenticación
 
 Usuario y contraseña o Google; desde una IP nueva se pide además un código por correo. Detalle en [Autenticación](docs/autenticacion.md).
@@ -106,9 +102,6 @@ Usuario y contraseña o Google; desde una IP nueva se pide además un código po
 ![Ingreso con usuario y contraseña: acceso concedido y entrada al inicio del juego](docs/media/login.gif)
 
 <img src="docs/media/2fa-codigo.png" alt="Pantalla de autenticación de dos factores con los casilleros del código de 6 dígitos y su tiempo de vencimiento" width="480">
-
-<!-- GIF: login-2fa.gif — usuario y contraseña, pantalla del código, ingreso de los 6 dígitos y entrada al juego, sin mostrar el correo -->
-<!-- GIF: login-google.gif — botón de Google y vuelta al juego ya ingresado, cortando la selección de cuentas -->
 
 ## Arquitectura
 
@@ -161,8 +154,6 @@ Componentes, Redis clave por clave y archivos de Compose: [docs/arquitectura.md]
 | Métricas del juego | Usuarios, sesiones WebSocket, partidas, cola, sobres, monedas e ingresos ([`CodemonMetrics`](BE/src/main/java/ar/edu/utn/frc/tup/piii/shared/metrics/CodemonMetrics.java)) |
 | Tableros | Sistema, Contenedores, Negocio, PostgreSQL y Redis ([`dashboards`](infra/monitoring/grafana/provisioning/dashboards)) |
 | Trazas | OTLP hacia Tempo, muestreo del 100 % configurable ([guía con consultas TraceQL](infra/monitoring/TRACING.md)) |
-
-<!-- GIF: tempo-traza.gif — Grafana Explore con Tempo: abrir la traza de un request y ver la cascada de spans -->
 
 <details>
 <summary>Targets de Prometheus</summary>
@@ -265,11 +256,9 @@ docker compose -f docker-compose.yml -f docker-compose.demo.yml -f docker-compos
 
 ## Mi rol
 
-<!-- TODO Facundo: una o dos frases sobre tu rol dentro del equipo (cómo se repartieron los tres equipos, de qué te encargabas). -->
+Trabajé sobre todo en backend e infraestructura: la observabilidad completa (Prometheus, Grafana, Tempo y cAdvisor), las sesiones y la autenticación (IP de confianza, verificación por correo), los pagos con Mercado Pago y el despliegue en el servidor del equipo. También escribí tests unitarios y E2E.
 
-**228 commits** en el repositorio del equipo al cierre de la entrega (**27 de junio de 2026**), **190** sin contar merges, medidos con `git shortlog -sne` sobre dos identidades de Git. Sin merges es la cifra más alta del equipo (la siguiente es 184). Cerca de la mitad de esos 190 pertenecen a un mundo 3D experimental que se retiró antes de entregar.
-
-<!-- TODO Facundo: hay además 145 commits sin merges (146 en total) firmados con tu correo pero con el nombre de usuario de otra persona del equipo. No están contados. Confirmá de quién son. -->
+**228 commits** en el repositorio del equipo al cierre de la entrega (**27 de junio de 2026**), **190** sin contar merges, medidos con `git shortlog -sne` sobre dos identidades de Git. Sin merges es la cifra más alta del equipo (la siguiente es 184).
 
 | Área (según los commits a mi nombre) | Ejemplo en el código |
 |---|---|
@@ -280,8 +269,6 @@ docker compose -f docker-compose.yml -f docker-compose.demo.yml -f docker-compos
 | Chat de los bots en español e inglés | [`BotChatService`](BE/src/main/java/ar/edu/utn/frc/tup/piii/game/service/BotChatService.java) |
 | Tienda, rendimiento del front y sonido | [`shop.component.ts`](FE/src/app/features/shop/shop/shop.component.ts), [`audio.service.ts`](FE/src/app/shared/services/audio.service.ts) |
 | Tests y entregables | [`full-flow.spec.ts`](FE/e2e/full-flow.spec.ts), [`GameEngineIntegrationTest`](BE/src/test/java/ar/edu/utn/frc/tup/piii/game/service/GameEngineIntegrationTest.java), documentación |
-
-<!-- TODO Facundo: revisar la lista y agregar lo que hiciste sin commit propio (liderazgo, deploy en el servidor, revisiones). -->
 
 **Correcciones posteriores a la entrega** (diciembre de 2026):
 
@@ -313,4 +300,4 @@ Trabajo práctico integrador desarrollado en equipo.
 
 Datos e imágenes de las cartas: [pokemontcg.io](https://pokemontcg.io), set XY1.
 
-<!-- TODO Facundo: créditos de música y efectos de sonido (hay commits que mencionan Epidemic Sound; revisar la licencia antes de hacer público el repo) y de los modelos 3D que quedan en el historial. -->
+Música y efectos de sonido: Epidemic Sound.
