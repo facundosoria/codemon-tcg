@@ -12,15 +12,20 @@ import ar.edu.utn.frc.tup.piii.lobby.repository.SkillRatingRepository;
 import ar.edu.utn.frc.tup.piii.shared.metrics.CodemonMetrics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -32,6 +37,7 @@ class MatchClosureAdapterTest {
     private static final Long GAME_ID = 10L;
     private static final Long WINNER_ID = 1L;
     private static final Long LOSER_ID = 2L;
+    private static final String REFRESH_SQL = "REFRESH MATERIALIZED VIEW CONCURRENTLY leaderboard";
 
     private GameRepository gameRepository;
     private UserRepository userRepository;
@@ -197,6 +203,58 @@ class MatchClosureAdapterTest {
         assertThat(results.get(WINNER_ID).awardedXp()).isEqualTo(102);
         verify(userRepository, never()).save(any());
         verify(experienceRepository, never()).save(any());
+    }
+
+    @Test
+    void rankedMatchRefreshesLeaderboardOnlyAfterCommit() {
+        stubRankedMatch();
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            closeRankedMatch();
+
+            verify(jdbcTemplate, never()).execute(REFRESH_SQL);
+            TransactionSynchronizationManager.getSynchronizations()
+                .forEach(TransactionSynchronization::afterCommit);
+            verify(jdbcTemplate).execute(REFRESH_SQL);
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
+    @Test
+    void leaderboardRefreshFailureAfterCommitIsSwallowed() {
+        stubRankedMatch();
+        doThrow(new DataAccessResourceFailureException("boom")).when(jdbcTemplate).execute(REFRESH_SQL);
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            closeRankedMatch();
+
+            assertThatCode(() -> TransactionSynchronizationManager.getSynchronizations()
+                .forEach(TransactionSynchronization::afterCommit))
+                .doesNotThrowAnyException();
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
+    @Test
+    void leaderboardRefreshFailureWithoutSynchronizationDoesNotBreakClosure() {
+        stubRankedMatch();
+        doThrow(new DataAccessResourceFailureException("boom")).when(jdbcTemplate).execute(REFRESH_SQL);
+
+        assertThatCode(this::closeRankedMatch).doesNotThrowAnyException();
+        verify(jdbcTemplate).execute(REFRESH_SQL);
+    }
+
+    private void stubRankedMatch() {
+        when(gameRepository.findByIdForUpdate(GAME_ID)).thenReturn(Optional.of(activeGame("QUEUE")));
+        when(userRepository.findByIdForUpdate(WINNER_ID)).thenReturn(Optional.of(user(WINNER_ID)));
+        when(userRepository.findByIdForUpdate(LOSER_ID)).thenReturn(Optional.of(user(LOSER_ID)));
+        when(skillRatingRepository.findByUserId(any())).thenReturn(Optional.empty());
+    }
+
+    private void closeRankedMatch() {
+        adapter.closeMatch(GAME_ID, WINNER_ID, LOSER_ID, "QUEUE", false, "PRIZES", Map.of());
     }
 
     private Game activeGame(String matchType) {

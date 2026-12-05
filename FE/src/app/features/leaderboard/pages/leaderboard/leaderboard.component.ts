@@ -141,7 +141,7 @@ const LEAGUE_CONFIG: Record<string, LeagueConfig> = {
                   @if (hasGames(me)) {
                     <div class="sm:hidden text-[11px] text-[var(--text-secondary)] mt-0.5">
                       {{ me.wins }}W · {{ me.losses }}L · {{ me.draws }}D
-                      · <span [style.color]="winRateColor(me)">{{ me.winRate }}%</span>
+                      · <span [style.color]="winRateColor(me)">{{ winRatePct(me) }}%</span>
                     </div>
                   } @else {
                     <div class="sm:hidden text-[11px] text-[var(--text-dim)] italic mt-0.5">{{ 'LEADERBOARD.NO_MATCHES' | translate }}</div>
@@ -153,7 +153,7 @@ const LEAGUE_CONFIG: Record<string, LeagueConfig> = {
                   @if (hasGames(me)) {
                     <span class="text-[11px] text-[var(--text-secondary)]">
                       {{ me.wins }}W · {{ me.losses }}L · {{ me.draws }}D
-                      · <span [style.color]="winRateColor(me)">{{ me.winRate }}%</span>
+                      · <span [style.color]="winRateColor(me)">{{ winRatePct(me) }}%</span>
                     </span>
                   } @else {
                     <span class="text-[11px] text-[var(--text-dim)] italic">{{ 'LEADERBOARD.NO_MATCHES' | translate }}</span>
@@ -239,7 +239,7 @@ const LEAGUE_CONFIG: Record<string, LeagueConfig> = {
                   @if (hasGames(entry)) {
                     <div class="sm:hidden text-[11px] text-[var(--text-secondary)] mt-0.5">
                       {{ entry.wins }}W · {{ entry.losses }}L · {{ entry.draws }}D
-                      · <span [style.color]="winRateColor(entry)">{{ entry.winRate }}%</span>
+                      · <span [style.color]="winRateColor(entry)">{{ winRatePct(entry) }}%</span>
                     </div>
                   } @else {
                     <div class="sm:hidden text-[11px] text-[var(--text-dim)] italic mt-0.5">{{ 'LEADERBOARD.NO_MATCHES' | translate }}</div>
@@ -251,7 +251,7 @@ const LEAGUE_CONFIG: Record<string, LeagueConfig> = {
                   @if (hasGames(entry)) {
                     <span class="text-[11px] text-[var(--text-secondary)]">
                       {{ entry.wins }}W · {{ entry.losses }}L · {{ entry.draws }}D
-                      · <span [style.color]="winRateColor(entry)">{{ entry.winRate }}%</span>
+                      · <span [style.color]="winRateColor(entry)">{{ winRatePct(entry) }}%</span>
                     </span>
                   } @else {
                     <span class="text-[11px] text-[var(--text-dim)] italic">{{ 'LEADERBOARD.NO_MATCHES' | translate }}</span>
@@ -466,8 +466,13 @@ export class LeaderboardComponent implements OnInit {
     return LEAGUE_CONFIG[league?.toUpperCase() ?? '']?.color ?? 'var(--text-secondary)';
   }
 
+  /** La API entrega winRate como fracción (0–1); en pantalla se muestra como porcentaje entero. */
+  winRatePct(entry: LeaderboardEntry): number {
+    return Math.round(entry.winRate * 100);
+  }
+
   winRateColor(entry: LeaderboardEntry): string {
-    return entry.winRate >= 60 ? '#97c459' : 'var(--text-secondary)';
+    return this.winRatePct(entry) >= 60 ? '#97c459' : 'var(--text-secondary)';
   }
 
   rowBackground(entry: LeaderboardEntry): string {

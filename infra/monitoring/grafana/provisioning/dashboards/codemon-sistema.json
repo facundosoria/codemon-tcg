@@ -56,10 +56,12 @@
       "fieldConfig": { "defaults": { "unit": "s" } }
     },
     {
-      "id": 6, "type": "timeseries", "title": "Requests/segundo",
+      "id": 6, "type": "timeseries", "title": "Requests/segundo por endpoint (top 8)",
+      "description": "Tasa por método y uri de los 8 endpoints con más requests en el rango visible.",
       "gridPos": { "x": 0, "y": 14, "w": 12, "h": 8 },
       "datasource": "Prometheus",
-      "targets": [{ "expr": "rate(http_server_requests_seconds_count{application=\"codemon-api\"}[1m])", "legendFormat": "req/s", "refId": "A" }]
+      "targets": [{ "expr": "sum by (method, uri) (rate(http_server_requests_seconds_count{application=\"codemon-api\"}[1m])) and on (method, uri) topk(8, sum by (method, uri) (increase(http_server_requests_seconds_count{application=\"codemon-api\"}[$__range] @ end())))", "legendFormat": "{{method}} {{uri}}", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "reqps" } }
     },
     {
       "id": 7, "type": "timeseries", "title": "Requests por código HTTP (req/s)",
@@ -67,10 +69,10 @@
       "gridPos": { "x": 12, "y": 14, "w": 12, "h": 8 },
       "datasource": "Prometheus",
       "targets": [
-        { "expr": "sum(rate(http_server_requests_seconds_count{status=~\"2..\",application=\"codemon-api\"}[1m]))", "legendFormat": "2xx OK", "refId": "A" },
-        { "expr": "sum(rate(http_server_requests_seconds_count{status=~\"3..\",application=\"codemon-api\"}[1m]))", "legendFormat": "3xx Redirect", "refId": "B" },
-        { "expr": "sum(rate(http_server_requests_seconds_count{status=~\"4..\",application=\"codemon-api\"}[1m]))", "legendFormat": "4xx Cliente", "refId": "C" },
-        { "expr": "sum(rate(http_server_requests_seconds_count{status=~\"5..\",application=\"codemon-api\"}[1m]))", "legendFormat": "5xx Servidor", "refId": "D" }
+        { "expr": "sum(rate(http_server_requests_seconds_count{status=~\"5..\",application=\"codemon-api\"}[1m])) or vector(0)", "legendFormat": "5xx Servidor", "refId": "A" },
+        { "expr": "sum(rate(http_server_requests_seconds_count{status=~\"4..\",application=\"codemon-api\"}[1m])) or vector(0)", "legendFormat": "4xx Cliente", "refId": "B" },
+        { "expr": "sum(rate(http_server_requests_seconds_count{status=~\"3..\",application=\"codemon-api\"}[1m])) or vector(0)", "legendFormat": "3xx Redirect", "refId": "C" },
+        { "expr": "sum(rate(http_server_requests_seconds_count{status=~\"2..\",application=\"codemon-api\"}[1m])) or vector(0)", "legendFormat": "2xx OK", "refId": "D" }
       ],
       "fieldConfig": {
         "defaults": { "custom": { "stacking": { "mode": "normal" } } },

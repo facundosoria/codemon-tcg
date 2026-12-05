@@ -1230,6 +1230,7 @@
       "MODE_LABEL": "Modo: {{mode}}",
       "DIFFICULTY_LABEL": "Dificultad: {{difficulty}}",
       "DECK_LABEL": "Mazo: {{name}}",
+      "OPPONENT_NAME_LABEL": "Rival: {{name}}",
       "START_BATTLE": "Comenzar batalla",
       "MUSIC_BLOCKED": "No se pudo iniciar la música automáticamente.",
       "SETUP_READY": "Setup listo — esperando al oponente",
