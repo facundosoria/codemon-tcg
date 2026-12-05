@@ -86,7 +86,6 @@ En cada partida PvE se sortea una de **siete personalidades**, independiente de 
 <!-- TODO Facundo: los nombres de las personalidades parecen de personas reales. No los puse; agregalos solo con permiso. -->
 
 <!-- GIF: bot-chat-y-dificultad.gif — elegir dificultad HARD, el bot juega un Entrenador y comenta en el chat (revisar el nombre que aparece) -->
-*GIF pendiente.*
 
 ## Modalidades, matchmaking y progresión
 

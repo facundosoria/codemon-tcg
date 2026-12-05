@@ -2,9 +2,9 @@
 
 Juego de cartas coleccionables online, con partidas en tiempo real y todas las reglas validadas en el servidor.
 
-![Turno de una partida contra el bot: el jugador asigna energía, termina el turno y el tablero muestra la jugada del rival](docs/media/partida-turno.gif)
+![Partida contra el bot: el jugador baja un Pokémon a la Banca, asigna energía y ataca; el relato calcula el daño, el rival queda KO y contraataca](docs/media/jugabilidad.gif)
 
-<!-- GIF: portada-jugabilidad.gif — turno completo con ataque: asignar energía, atacar, daño aplicado y respuesta del rival, en plano de tablero -->
+[**Ver todos los GIFs**](docs/galeria.md)
 
 ![Java 21](https://img.shields.io/badge/Java-21-3b4252)
 ![Spring Boot 3.3](https://img.shields.io/badge/Spring%20Boot-3.3-3b4252)
@@ -24,10 +24,12 @@ Juego de cartas coleccionables online, con partidas en tiempo real y todas las r
 ## Índice
 
 - [Funciones](#funciones)
+- [El juego en imágenes](#el-juego-en-imágenes)
 - [Arquitectura](#arquitectura)
 - [Ingeniería](#ingeniería)
 - [Decisiones técnicas](#decisiones-técnicas)
 - [Observabilidad](#observabilidad)
+- [API](#api)
 - [Calidad](#calidad)
 - [Cómo levantarlo](#cómo-levantarlo)
 - [Limitaciones conocidas](#limitaciones-conocidas)
@@ -47,10 +49,25 @@ Juego de cartas coleccionables online, con partidas en tiempo real y todas las r
 | Cuentas | Verificación por correo, 2FA ante una IP nueva, sesión única y login con Google | [Autenticación](docs/autenticacion.md) |
 | Social | Amigos, presencia en vivo y mensajes directos | [Tiempo real](docs/juego-y-bots.md#tiempo-real) |
 
-<!-- GIF: modos-y-sala-privada.gif — selector de modo, crear sala, el segundo navegador entra con el código y ambos marcan "listo" -->
-<!-- GIF: pvp-dos-ventanas.gif — dos navegadores lado a lado; la jugada de uno aparece en la pantalla del otro y se manda un mensaje por el chat -->
+## El juego en imágenes
 
-### Clasificatoria y ranking
+[Ver todos los GIFs](docs/galeria.md), agrupados por flujo.
+
+### Modos de juego
+
+![Selector de modo: contra el bot, sala privada y clasificatoria; se entra al modo contra el bot y se elige la dificultad](docs/media/modos-juego.gif)
+
+### Partida en tiempo real y bots
+
+Cada jugada la valida el servidor y los cambios llegan al tablero por WebSocket, tanto las propias como las del bot.
+
+| Ataque, KO y contraataque | Cambio de turno |
+|---|---|
+| ![Ataque con el cálculo del daño, KO del rival, carta de premio, nuevo Pokémon Activo del bot y su contraataque](docs/media/ko-respuesta.gif) | ![El jugador asigna una energía y termina el turno; el bot juega y el tablero se actualiza solo](docs/media/partida-turno.gif) |
+
+<!-- GIF: pvp-dos-ventanas.gif — crear una sala privada, el segundo navegador entra con el código; dos ventanas lado a lado: la jugada de uno aparece en la pantalla del otro y se manda un mensaje por el chat -->
+
+### Clasificatoria, ELO y ranking
 
 El jugador entra a la cola, el servidor lo empareja por rating y le avisa por WebSocket. Al cerrar la partida se recalculan ELO, liga y experiencia.
 
@@ -58,28 +75,40 @@ El jugador entra a la cola, el servidor lo empareja por rating y le avisa por We
 |---|---|
 | ![Cola clasificatoria: búsqueda de oponente, rival encontrado y cuenta regresiva](docs/media/clasificatoria.gif) | ![Pantalla de victoria con el ELO nuevo, seguida de la tabla de posiciones y el historial del perfil](docs/media/ranking.gif) |
 
-### Mazos
+### Colección y mazos
 
 El constructor aplica las reglas mientras se arma el mazo, y la API vuelve a validarlas antes de cada partida.
 
-![Constructor de mazos: nombre del mazo y cartas agregadas desde la colección](docs/media/mazos.gif)
-
-### Tienda y pagos
-
-La compra de un sobre descuenta el saldo y registra el movimiento en la misma transacción. Las monedas pagadas se acreditan recién cuando la API verifica el pago contra Mercado Pago.
-
-| Compra de un sobre | Paquetes de monedas |
+| Colección | Constructor de mazos |
 |---|---|
-| ![Compra de un sobre: carrusel, confirmación con el saldo resultante y pantalla de apertura](docs/media/sobres.gif) | ![Paquetes de monedas con precio en pesos y botón de compra](docs/media/monedas.gif) |
+| ![Colección: inspección de una carta con sus ataques, vista de las cartas que faltan y filtro por tipo de energía](docs/media/coleccion.gif) | ![Constructor de mazos: mazo nuevo, nombre y cartas agregadas mientras se actualiza la lista de requisitos](docs/media/mazos-constructor.gif) |
 
-<!-- GIF: sobres-revelado.gif — revelado carta por carta y resumen del sobre, por debajo de 10 MB -->
+### Tienda y sobres
+
+La compra de un sobre descuenta el saldo y registra el movimiento en la misma transacción.
+
+| Compra | Revelado |
+|---|---|
+| ![Compra de un sobre: carrusel de la tienda y confirmación con el saldo antes y después](docs/media/sobres-compra.gif) | ![Apertura del sobre: se desarma, las cinco cartas se revelan una por una y aparece el resumen](docs/media/sobres-revelado.gif) |
+
+### Pagos
+
+Las monedas pagadas se acreditan recién cuando la API verifica el pago contra Mercado Pago (sandbox). Detalle en [Tienda y pagos](docs/pagos.md).
+
+![Paquetes de monedas con precio en pesos y botón de compra](docs/media/monedas.gif)
+
 <!-- GIF: mercadopago-checkout.gif — pago en sandbox, vuelta a la tienda con el saldo actualizado e historial, sin mostrar el mail del comprador ni la tarjeta -->
 
-### Segundo factor
+### Autenticación
+
+Usuario y contraseña o Google; desde una IP nueva se pide además un código por correo. Detalle en [Autenticación](docs/autenticacion.md).
+
+![Ingreso con usuario y contraseña: acceso concedido y entrada al inicio del juego](docs/media/login.gif)
 
 <img src="docs/media/2fa-codigo.png" alt="Pantalla de autenticación de dos factores con los casilleros del código de 6 dígitos y su tiempo de vencimiento" width="480">
 
-<!-- GIF: login-2fa-google.gif — usuario y contraseña, pantalla del código, entrada al juego; botón de Google sin mostrar la selección de cuentas -->
+<!-- GIF: login-2fa.gif — usuario y contraseña, pantalla del código, ingreso de los 6 dígitos y entrada al juego, sin mostrar el correo -->
+<!-- GIF: login-google.gif — botón de Google y vuelta al juego ya ingresado, cortando la selección de cuentas -->
 
 ## Arquitectura
 
@@ -141,6 +170,14 @@ Componentes, Redis clave por clave y archivos de Compose: [docs/arquitectura.md]
 ![Página de targets de Prometheus con la API, PostgreSQL, Redis, cAdvisor y Prometheus en estado UP](docs/media/prometheus-targets.png)
 
 </details>
+
+## API
+
+Contrato OpenAPI generado con springdoc en `/v3/api-docs`. Hoy escanea los paquetes `controllers`, `cards`, `auth` y `friends` ([`application.yml`](BE/src/main/resources/application.yml)).
+
+![Swagger UI de la API: recorrido por los controladores y detalle del endpoint que lista las cartas](docs/media/swagger.gif)
+
+La interfaz de Swagger hoy no carga a través de Nginx (ver [Limitaciones conocidas](#limitaciones-conocidas)); para la grabación, sus archivos se tomaron directamente de la API.
 
 ## Calidad
 
@@ -261,6 +298,7 @@ docker compose -f docker-compose.yml -f docker-compose.demo.yml -f docker-compos
 
 | Documento | Contenido |
 |---|---|
+| [Galería](docs/galeria.md) | Todos los GIFs, agrupados por flujo |
 | [Arquitectura](docs/arquitectura.md) | Componentes, Nginx, PostgreSQL, Redis, MinIO y Docker Compose |
 | [Autenticación](docs/autenticacion.md) | Tokens, sesión única, IP de confianza, 2FA y OAuth2 |
 | [Juego y bots](docs/juego-y-bots.md) | Motor, dificultades, matchmaking, ELO y WebSocket |
