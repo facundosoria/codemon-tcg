@@ -172,7 +172,7 @@ La interfaz de Swagger hoy no carga a través de Nginx (ver [Limitaciones conoci
 
 ## Calidad
 
-Suite completa del backend, ejecutada el **5 de diciembre de 2026**: **2581 tests, 0 fallos**.
+Suite completa del backend, ejecutada el **5 de diciembre de 2026**: **2584 tests, 0 fallos**.
 
 | Cobertura del backend (JaCoCo) | |
 |---|---|
@@ -206,44 +206,26 @@ La primera vez la API descarga las imágenes de las cartas y tarda unos minutos 
 | Grafana | <http://localhost:3000> |
 | Prometheus | <http://localhost:9090> |
 
-| Para usar | Completar en [`.env`](.env.example) |
-|---|---|
-| Registro, verificación de cuenta y 2FA | `EMAIL_SMTP_HOST`, `EMAIL_USERNAME`, `EMAIL_PASSWORD` |
-| Login con Google | `OAUTH_GOOGLE_CLIENT_ID`, `OAUTH_GOOGLE_SECRET` |
-| Compra de monedas | `MP_ACCESS_TOKEN` (sandbox) |
+### Entrar en modo demo (sin correo)
 
-<details>
-<summary><b>Las imágenes de MinIO ya no se pueden descargar de Docker Hub: cómo reemplazarlas</b></summary>
-
-`minio/minio` y `minio/mc` dejaron de estar disponibles, así que `start-demo.sh` falla en una máquina que no las tenga en caché. Crear `docker-compose.minio-fix.yml`:
-
-```yaml
-services:
-  minio:
-    image: bitnamilegacy/minio:2024.9.22
-    user: root
-    entrypoint: ["minio"]
-    command: ["server", "/data", "--console-address", ":9001"]
-
-  minio_setup:
-    image: bitnamilegacy/minio-client:2024.9.16
-    user: root
-    entrypoint: >
-      /bin/sh -c "
-      mc alias set local http://minio:9000 ${MINIO_USER:-codemon} ${MINIO_PASSWORD:-codemon123};
-      mc mb --ignore-existing local/codemon-cards;
-      mc anonymous set download local/codemon-cards;
-      exit 0;
-      "
-```
-
-Y levantar con los tres archivos:
+Con el `.env` de ejemplo no hay servidor de correo. En ese caso `start-demo.sh` hace que la API escriba en su log los códigos de verificación y de 2FA. Para verlos:
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.demo.yml -f docker-compose.minio-fix.yml --env-file .env up -d --build
+docker compose -f docker-compose.yml -f docker-compose.demo.yml --env-file .env logs api | grep "DEMO sin SMTP"
 ```
 
-</details>
+| Camino | Pasos |
+|---|---|
+| Cuenta nueva (recomendado: trae mazos iniciales) | Registrarse en <http://localhost:8088> con cualquier correo, buscar el código en el log y cargarlo en la pantalla de verificación |
+| Cuenta sembrada con toda la colección | Usuario `master`, contraseña `master1234`. Al entrar desde una IP nueva pide el 2FA: el código está en el log |
+
+El código solo se escribe en el log si lo habilita [`docker-compose.demo.yml`](docker-compose.demo.yml) **y** `EMAIL_USERNAME` está vacío ([`EmailService`](BE/src/main/java/ar/edu/utn/frc/tup/piii/auth/service/EmailService.java)). La demo es para uso local: `master` tiene una contraseña pública.
+
+| Para usar | Completar en [`.env`](.env.example) |
+|---|---|
+| Envío real de correo (verificación, 2FA y recuperar contraseña) | `EMAIL_SMTP_HOST`, `EMAIL_USERNAME`, `EMAIL_PASSWORD` |
+| Login con Google | `OAUTH_GOOGLE_CLIENT_ID`, `OAUTH_GOOGLE_SECRET` |
+| Compra de monedas | `MP_ACCESS_TOKEN` (sandbox) |
 
 ![Salida de docker ps con los once contenedores del stack, su estado y sus puertos](docs/media/docker-compose-ps.png)
 
