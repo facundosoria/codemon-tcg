@@ -5,6 +5,7 @@ import ar.edu.utn.frc.tup.piii.auth.dto.ForgotPasswordRequest;
 import ar.edu.utn.frc.tup.piii.auth.dto.VerifyResetCodeRequest;
 import ar.edu.utn.frc.tup.piii.auth.dto.LoginRequest;
 import ar.edu.utn.frc.tup.piii.auth.dto.LoginResponse;
+import ar.edu.utn.frc.tup.piii.auth.dto.OAuthExchangeRequest;
 import ar.edu.utn.frc.tup.piii.auth.dto.RefreshTokenRequest;
 import ar.edu.utn.frc.tup.piii.auth.dto.RegisterRequest;
 import ar.edu.utn.frc.tup.piii.auth.dto.ResendCodeRequest;
@@ -14,6 +15,7 @@ import ar.edu.utn.frc.tup.piii.auth.dto.VerifyEmailRequest;
 import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.auth.service.AuthService;
 import ar.edu.utn.frc.tup.piii.auth.service.EmailVerificationService;
+import ar.edu.utn.frc.tup.piii.auth.service.OAuthCodeService;
 import ar.edu.utn.frc.tup.piii.auth.service.PasswordResetService;
 import ar.edu.utn.frc.tup.piii.shared.net.ClientIp;
 import jakarta.servlet.http.HttpServletRequest;
@@ -36,6 +38,7 @@ public class AuthController {
     private final AuthService authService;
     private final EmailVerificationService emailVerificationService;
     private final PasswordResetService passwordResetService;
+    private final OAuthCodeService oAuthCodeService;
 
     @PostMapping("/register")
     public ResponseEntity<Map<String, Object>> register(@Valid @RequestBody RegisterRequest request,
@@ -62,6 +65,11 @@ public class AuthController {
         return ResponseEntity.ok(authService.verify2FA(
                 request.verificationToken(), request.code(),
                 ClientIp.from(httpRequest), extractUserAgent(httpRequest), extractAcceptLanguage(httpRequest)));
+    }
+
+    @PostMapping("/oauth2/exchange")
+    public ResponseEntity<AuthResponse> exchangeOAuthCode(@Valid @RequestBody OAuthExchangeRequest request) {
+        return ResponseEntity.ok(oAuthCodeService.exchange(request.code()));
     }
 
     @PostMapping("/refresh")

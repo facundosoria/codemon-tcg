@@ -15,6 +15,7 @@ const PUBLIC_PATHS = [
   '/api/auth/refresh',
   '/api/auth/logout',
   '/api/auth/2fa/verify',
+  '/api/auth/oauth2/exchange',
   '/api/auth/verify-email',
   '/api/auth/resend-code',
 ];

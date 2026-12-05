@@ -15,7 +15,8 @@ describe('OAuthCallbackComponent', () => {
   let router: Router;
 
   function setup(queryParams: Record<string, string>) {
-    authSpy = jasmine.createSpyObj<AuthService>('AuthService', ['getMe', 'setCurrentUser', 'logout']);
+    authSpy = jasmine.createSpyObj<AuthService>('AuthService', ['exchangeOAuthCode', 'getMe', 'setCurrentUser', 'logout']);
+    authSpy.exchangeOAuthCode.and.returnValue(of({ accessToken: 'acc', refreshToken: 'ref', expiresIn: 900 }));
     authSpy.getMe.and.returnValue(of({ id: 1, username: 'ash' } as any));
 
     TestBed.configureTestingModule({
@@ -47,24 +48,39 @@ describe('OAuthCallbackComponent', () => {
     );
   });
 
-  it('navigates to login when token is missing', () => {
+  it('navigates to login when code is missing', () => {
     setup({});
     fixture.detectChanges();
     expect(router.navigate).toHaveBeenCalledWith(['/auth/login']);
+    expect(authSpy.exchangeOAuthCode).not.toHaveBeenCalled();
   });
 
-  it('stores tokens and navigates to launcher on success', () => {
+  it('ignores tokens sent in the URL', () => {
     setup({ token: 'acc', refreshToken: 'ref' });
     fixture.detectChanges();
-    expect(localStorage.getItem(ACCESS_TOKEN_KEY)).toBe('acc');
+    expect(localStorage.getItem(ACCESS_TOKEN_KEY)).toBeNull();
+    expect(router.navigate).toHaveBeenCalledWith(['/auth/login']);
+  });
+
+  it('exchanges the code and navigates to launcher on success', () => {
+    setup({ code: 'one-time' });
+    fixture.detectChanges();
+    expect(authSpy.exchangeOAuthCode).toHaveBeenCalledWith('one-time');
     expect(authSpy.setCurrentUser).toHaveBeenCalled();
-    expect(router.navigate).toHaveBeenCalledWith(['/launcher/play']);
+    expect(router.navigate).toHaveBeenCalledWith(['/launcher/play'], { replaceUrl: true });
   });
 
   it('still navigates to launcher when getMe errors', () => {
-    setup({ token: 'acc', refreshToken: 'ref' });
+    setup({ code: 'one-time' });
     authSpy.getMe.and.returnValue(throwError(() => new Error('fail')));
     fixture.detectChanges();
-    expect(router.navigate).toHaveBeenCalledWith(['/launcher/play']);
+    expect(router.navigate).toHaveBeenCalledWith(['/launcher/play'], { replaceUrl: true });
+  });
+
+  it('navigates to login when the exchange fails', () => {
+    setup({ code: 'used' });
+    authSpy.exchangeOAuthCode.and.returnValue(throwError(() => new Error('401')));
+    fixture.detectChanges();
+    expect(router.navigate).toHaveBeenCalledWith(['/auth/login'], { replaceUrl: true });
   });
 });

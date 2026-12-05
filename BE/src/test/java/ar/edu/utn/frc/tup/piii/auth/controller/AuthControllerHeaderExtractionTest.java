@@ -4,6 +4,7 @@ import ar.edu.utn.frc.tup.piii.auth.dto.AuthResponse;
 import ar.edu.utn.frc.tup.piii.auth.dto.LoginResponse;
 import ar.edu.utn.frc.tup.piii.auth.service.AuthService;
 import ar.edu.utn.frc.tup.piii.auth.service.EmailVerificationService;
+import ar.edu.utn.frc.tup.piii.auth.service.OAuthCodeService;
 import ar.edu.utn.frc.tup.piii.auth.service.PasswordResetService;
 import ar.edu.utn.frc.tup.piii.shared.ratelimit.RateLimitService;
 import ar.edu.utn.frc.tup.piii.shared.security.JwtAuthenticationFilter;
@@ -60,6 +61,9 @@ class AuthControllerHeaderExtractionTest {
 
     @MockBean
     private RateLimitService rateLimitService;
+
+    @MockBean
+    private OAuthCodeService oAuthCodeService;
 
     private static final String LOGIN_BODY = """
             {"usernameOrEmail":"ash@test.com","password":"Test1234!","rememberMe":false}

@@ -4,6 +4,7 @@ import ar.edu.utn.frc.tup.piii.auth.dto.AuthResponse;
 import ar.edu.utn.frc.tup.piii.auth.service.AuthService;
 import ar.edu.utn.frc.tup.piii.auth.service.CustomOAuth2User;
 import ar.edu.utn.frc.tup.piii.auth.service.LoginEventService;
+import ar.edu.utn.frc.tup.piii.auth.service.OAuthCodeService;
 import ar.edu.utn.frc.tup.piii.shared.net.ClientIp;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -24,6 +25,7 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
 
     private final AuthService authService;
     private final LoginEventService loginEventService;
+    private final OAuthCodeService oAuthCodeService;
 
     @Value("${codemon.frontend-url}")
     private String frontendUrl;
@@ -43,8 +45,7 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
 
         String redirectUrl = UriComponentsBuilder
                 .fromUriString(frontendUrl + "/auth/callback")
-                .queryParam("token", tokens.accessToken())
-                .queryParam("refreshToken", tokens.refreshToken())
+                .queryParam("code", oAuthCodeService.createCode(tokens))
                 .build().toUriString();
 
         log.info("OAuth2 login success for user id={} provider={}, redirecting to callback",
