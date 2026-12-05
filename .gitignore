@@ -76,3 +76,21 @@ docs/09-handoff/*.pdf
 
 # Playwright artifacts (root-level stray runs)
 /test-results/
+
+# ── Archivos de trabajo locales (herramientas, agentes y scripts sueltos) ──
+/.codex-backups/
+/.agents/
+/.opencode/
+/.rag-agent/
+/chat rag agente/
+/fix.js
+/translate.js
+/skills-lock.json
+/.mcp.json
+/FE/finish_translation.js
+/FE/fix_final.js
+/FE/fix_translation.js
+/FE/run_translation.js
+/FE/test_array.js
+/FE/test_obj.js
+/FE/test_translate.js
