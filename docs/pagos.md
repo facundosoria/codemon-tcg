@@ -4,7 +4,7 @@
 
 ## Mercado Pago
 
-Código: `BE/.../shop` (`MpPaymentController`, `MpPaymentServiceImpl`) y `FE/.../features/shop`. Usa el SDK de Java y funciona en **sandbox** (`MP_SANDBOX=true`).
+Código: [`shop`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/shop) ([`MpPaymentController`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/shop/controller/MpPaymentController.java), [`MpPaymentServiceImpl`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/shop/service/MpPaymentServiceImpl.java)) y [`features/shop`](../FE/src/app/features/shop). Usa el SDK de Java y funciona en **sandbox** (`MP_SANDBOX=true`).
 
 | Paquete | Monedas | Precio de prueba |
 |---|---|---|
@@ -77,11 +77,11 @@ sequenceDiagram
 
 No hay probabilidades por ranura: la composición por rareza es **fija**, y dentro de cada rareza se mezcla y se toma sin repetir. En los elementales se mezcla todo el conjunto elegible y se toman 12.
 
-Compra (`ShopServiceImpl`), en una transacción: verificar saldo (`402` si no alcanza), descontar, escribir el movimiento en `wallet_transactions`, generar las cartas, sumarlas a la colección y registrar el sobre. Se pueden comprar varios a la vez con un solo débito.
+Compra ([`ShopServiceImpl`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/shop/service/ShopServiceImpl.java)), en una transacción: verificar saldo (`402` si no alcanza), descontar, escribir el movimiento en `wallet_transactions`, generar las cartas, sumarlas a la colección y registrar el sobre. Se pueden comprar varios a la vez con un solo débito.
 
-La API tiene además un sobre diario sin costo con espera de 24 h en Redis (`BoosterPackService`), que la tienda actual no usa.
+La API tiene además un sobre diario sin costo con espera de 24 h en Redis ([`BoosterPackService`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/booster/service/BoosterPackService.java)), que la tienda actual no usa.
 
-En el front, `pack-opening-overlay` maneja la apertura por fases: selección, introducción, apertura, revelado carta por carta con un giro de dos caras, resumen por sobre y resumen total, con sonidos según la rareza.
+En el front, [`pack-opening-overlay`](../FE/src/app/features/shop/components/pack-opening-overlay/pack-opening-overlay.component.ts) maneja la apertura por fases: selección, introducción, apertura, revelado carta por carta con un giro de dos caras, resumen por sobre y resumen total, con sonidos según la rareza.
 
 ![Compra y apertura](media/sobres.gif)
 
@@ -92,7 +92,7 @@ En el front, `pack-opening-overlay` maneja la apertura por fases: selección, in
 
 La colección guarda la cantidad de cada carta por usuario, con filtros y estadísticas sobre las 146 del set.
 
-Reglas (`DeckValidationService`):
+Reglas ([`DeckValidationService`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/decks/service/DeckValidationService.java)):
 
 | Regla | Valor |
 |---|---|
@@ -101,9 +101,9 @@ Reglas (`DeckValidationService`):
 | Copias por nombre | hasta 4 (las energías básicas no tienen límite) |
 | ACE SPEC | como máximo una |
 
-El constructor del front aplica las mismas reglas mientras se arma. Para jugar cualquier modalidad, la API vuelve a validar que el mazo exista, sea del usuario y cumpla las reglas (`CompetitiveDeckService`).
+El constructor del front aplica las mismas reglas mientras se arma. Para jugar cualquier modalidad, la API vuelve a validar que el mazo exista, sea del usuario y cumpla las reglas ([`CompetitiveDeckService`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/decks/service/CompetitiveDeckService.java)).
 
-- **Mazos iniciales:** Planta, Fuego y Agua, creados al registrarse (`StarterDeckFactory`); las energías básicas completan lo que falte para llegar a 60.
+- **Mazos iniciales:** Planta, Fuego y Agua, creados al registrarse ([`StarterDeckFactory`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/decks/service/StarterDeckFactory.java)); las energías básicas completan lo que falte para llegar a 60.
 - **Autocompletar:** recorre las cartas disponibles y agrega respetando lo que el usuario tiene y los límites, hasta 60. No busca la mejor combinación.
 - El borrador se guarda en el navegador, y se puede copiar un mazo o marcarlo como favorito.
 
