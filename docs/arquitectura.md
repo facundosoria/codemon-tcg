@@ -35,7 +35,7 @@ Los bundles compilados (con hash en el nombre) se cachean un año; en `nginx.ser
 
 ## PostgreSQL
 
-- Esquema gestionado por **Flyway**: 60 migraciones ([`BE/src/main/resources/db/migration`](../BE/src/main/resources/db/migration)), con Hibernate en `ddl-auto: validate`.
+- Esquema gestionado por **Flyway**: 61 migraciones ([`BE/src/main/resources/db/migration`](../BE/src/main/resources/db/migration)), con Hibernate en `ddl-auto: validate`.
 - La tabla de posiciones es una **vista materializada** (`leaderboard`) que se refresca con `CONCURRENTLY` después del commit de cada partida clasificatoria. Si el refresh falla, se registra y la partida queda cerrada igual.
 - El estado de cada partida se guarda como **snapshot JSON** después de cada acción; al terminar se podan y quedan los últimos 3.
 - Los movimientos de la moneda del juego quedan en `wallet_transactions`, con motivo, referencia y saldo resultante.
