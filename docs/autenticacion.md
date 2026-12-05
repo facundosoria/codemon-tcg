@@ -32,7 +32,7 @@ El login con Google o GitHub todavía **no** desplaza sesiones anteriores.
 - La IP del registro queda como confiable.
 - Al ingresar con contraseña, se pide segundo factor si el usuario activó el 2FA **o** si la IP no está vigente en la lista.
 - El perfil `e2e` pone `codemon.auth.skip-untrusted-ip-2fa` en `true` para las pruebas automatizadas; el valor por defecto es `false`.
-- En el modo demo ([`docker-compose.demo.yml`](../docker-compose.demo.yml)) y solo si `EMAIL_USERNAME` está vacío, los códigos de verificación y 2FA se escriben en el log de la API en lugar de enviarse ([cómo entrar](../README.md#entrar-en-modo-demo-sin-correo)). El valor por defecto es `false`.
+- En el modo demo ([`docker-compose.demo.yml`](../docker-compose.demo.yml)) y solo si `EMAIL_USERNAME` está vacío, los códigos de verificación y 2FA se escriben en el log de la API en lugar de enviarse ([cómo entrar](../README.md#cómo-entrar-sin-correo)). El valor por defecto es `false`.
 - Cada ingreso se registra en `login_events` con IP, método, `User-Agent` y `Accept-Language`.
 
 ## Login con 2FA, IP de confianza y desplazamiento

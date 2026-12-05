@@ -206,26 +206,51 @@ La primera vez la API descarga las imágenes de las cartas y tarda unos minutos 
 | Grafana (`GRAFANA_USER` / `GRAFANA_PASSWORD` del `.env`; en el de ejemplo, `admin` / `admin`) | <http://localhost:3000> |
 | Prometheus | <http://localhost:9090> |
 
-### Entrar en modo demo (sin correo)
+### Modo demo sin configuración
 
-Con el `.env` de ejemplo no hay servidor de correo. En ese caso `start-demo.sh` hace que la API escriba en su log los códigos de verificación y de 2FA. Para verlos:
+No hace falta completar nada: [`start-demo.sh`](start-demo.sh) copia [`.env.example`](.env.example) y con esos valores levanta el stack.
+
+#### Cómo entrar sin correo
+
+Sin servidor de correo, la API escribe en su log los códigos de verificación y de 2FA. Para verlos:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.demo.yml --env-file .env logs api | grep "DEMO sin SMTP"
 ```
 
-| Camino | Pasos |
-|---|---|
-| Cuenta nueva (recomendado: trae mazos iniciales) | Registrarse en <http://localhost:8088> con cualquier correo, buscar el código en el log y cargarlo en la pantalla de verificación |
-| Cuenta sembrada con toda la colección (sin mazos armados) | Usuario `master`, contraseña `master1234`. Al entrar desde una IP nueva pide el 2FA: el código está en el log. Para jugar hay que armar un mazo primero |
+| Cuenta | Cómo entrar | Con qué arranca |
+|---|---|---|
+| Nueva | Registrarse en <http://localhost:8088> con cualquier correo (puede ser inventado) y cargar el código del log en la pantalla de verificación | 3 mazos iniciales para jugar; colección vacía y 0 monedas |
+| De prueba: `master` / `master1234` | Al entrar desde una IP nueva pide el 2FA: el código está en el log | Las 146 cartas y 9.999.999 monedas; sin mazos |
 
 El código solo se escribe en el log si lo habilita [`docker-compose.demo.yml`](docker-compose.demo.yml) **y** `EMAIL_USERNAME` está vacío ([`EmailService`](BE/src/main/java/ar/edu/utn/frc/tup/piii/auth/service/EmailService.java)). La demo es para uso local: `master` tiene una contraseña pública.
 
-| Para usar | Completar en [`.env`](.env.example) |
+#### Qué funciona sin tocar nada
+
+| Función | Cómo probarla |
 |---|---|
-| Envío real de correo (verificación, 2FA y recuperar contraseña) | `EMAIL_SMTP_HOST`, `EMAIL_USERNAME`, `EMAIL_PASSWORD` |
-| Login con Google | `OAUTH_GOOGLE_CLIENT_ID`, `OAUTH_GOOGLE_SECRET` |
-| Compra de monedas | `MP_ACCESS_TOKEN` (sandbox) |
+| Juego contra bots (fácil, medio y difícil) | Con una cuenta nueva se juega directamente; con `master`, primero hay que armar un mazo |
+| Colección | `master` ve las 146 cartas; una cuenta nueva la tiene vacía |
+| Mazos | Una cuenta nueva ya trae 3; con `master` se arma uno en el constructor, que tiene autocompletado |
+| Tienda: comprar y abrir sobres | **Con `master`.** Una cuenta nueva arranca con 0 monedas y las partidas no las otorgan |
+| Clasificatoria y ranking | Dos cuentas distintas en dos navegadores (o una ventana privada), ambas en la cola |
+| Grafana y Prometheus | <http://localhost:3000> (`admin` / `admin`) y <http://localhost:9090> |
+
+#### Qué no funciona sin configurar
+
+| Qué | Sin configurar | Variables de `.env` | Dónde conseguirlas |
+|---|---|---|---|
+| Correo: verificación de cuenta, 2FA y recuperar contraseña | No se envía nada. Los códigos de verificación y 2FA salen en el log; **recuperar contraseña no funciona** | `EMAIL_USERNAME`, `EMAIL_PASSWORD` (servidor por defecto `smtp.gmail.com:587`, en `EMAIL_SMTP_HOST` y `EMAIL_SMTP_PORT`) | Con Gmail: la dirección y una [contraseña de aplicación](https://myaccount.google.com/apppasswords), que requiere verificación en dos pasos ([ayuda de Google](https://support.google.com/accounts/answer/185833)) |
+| Login con Google | El botón lleva a un error de Google (`The OAuth client was not found`) | `OAUTH_GOOGLE_CLIENT_ID`, `OAUTH_GOOGLE_SECRET` | [Google Cloud → Credenciales](https://console.cloud.google.com/apis/credentials): ID de cliente OAuth de tipo aplicación web, con el URI de redireccionamiento `http://localhost:8088/login/oauth2/code/google` |
+| Compra de monedas con Mercado Pago | Los paquetes se listan, pero la API responde con error al intentar comprar | `MP_ACCESS_TOKEN` (dejar `MP_SANDBOX=true`) | El Access Token **de prueba** de una aplicación de Mercado Pago Developers ([cómo obtener las credenciales](https://www.mercadopago.com.ar/developers/es/docs/checkout-pro/additional-content/credentials)) |
+
+Después de editar `.env`, volver a ejecutar `./start-demo.sh`.
+
+Lo que funciona y lo que no sin configurar se probó el 5 de diciembre de 2026 en un clon nuevo del repositorio. El envío de correo, el ingreso con Google y el pago **no** se probaron ahí con credenciales; de Google se comprobó que la API pide ese URI de redireccionamiento.
+
+#### Sobre las imágenes de MinIO
+
+La demo usa `bitnamilegacy/minio` y `bitnamilegacy/minio-client` porque las oficiales (`minio/minio` y `minio/mc`) ya no se descargan de Docker Hub. Son imágenes archivadas, sin actualizaciones: sirven para la demo local, **no para producción**. [`docker-compose.server.yml`](docker-compose.server.yml) apunta a las mismas para no quedar con una referencia rota, pero ese despliegue no se probó con ellas.
 
 ![Salida de docker ps con los once contenedores del stack, su estado y sus puertos](docs/media/docker-compose-ps.png)
 
