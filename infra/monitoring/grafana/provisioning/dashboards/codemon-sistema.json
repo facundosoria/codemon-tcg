@@ -56,10 +56,12 @@
       "fieldConfig": { "defaults": { "unit": "s" } }
     },
     {
-      "id": 6, "type": "timeseries", "title": "Requests/segundo",
+      "id": 6, "type": "timeseries", "title": "Requests/segundo por endpoint (top 8)",
+      "description": "Tasa por método y uri de los 8 endpoints con más requests en el rango visible.",
       "gridPos": { "x": 0, "y": 14, "w": 12, "h": 8 },
       "datasource": "Prometheus",
-      "targets": [{ "expr": "rate(http_server_requests_seconds_count{application=\"codemon-api\"}[1m])", "legendFormat": "req/s", "refId": "A" }]
+      "targets": [{ "expr": "sum by (method, uri) (rate(http_server_requests_seconds_count{application=\"codemon-api\"}[1m])) and on (method, uri) topk(8, sum by (method, uri) (increase(http_server_requests_seconds_count{application=\"codemon-api\"}[$__range] @ end())))", "legendFormat": "{{method}} {{uri}}", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "reqps" } }
     },
     {
       "id": 7, "type": "timeseries", "title": "Requests por código HTTP (req/s)",
