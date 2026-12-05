@@ -1231,6 +1231,7 @@
       "MODE_LABEL": "Mode: {{mode}}",
       "DIFFICULTY_LABEL": "Difficulty: {{difficulty}}",
       "DECK_LABEL": "Deck: {{name}}",
+      "OPPONENT_NAME_LABEL": "Opponent: {{name}}",
       "START_BATTLE": "Start battle",
       "MUSIC_BLOCKED": "Music could not start automatically.",
       "SETUP_READY": "Setup ready — waiting for the opponent",

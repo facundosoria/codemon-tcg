@@ -93,34 +93,42 @@ remoto. Pensada para evaluadores.
 **Requisitos:** Docker Desktop instalado y corriendo.
 
 ```bash
-# 1. Colocar el archivo .env (que entregamos aparte) en la raiz del repo.
-#    Ya viene completo con las credenciales de la demo: NO hay que editar nada.
+# 1. (Recomendado) Colocar el .env que entregamos aparte en la raiz del repo.
+#    Viene con las credenciales reales de email y Mercado Pago sandbox.
+#    Si no tenes el .env, el script lo genera automaticamente con valores por
+#    defecto — la app arranca igual, pero el email de verificacion no funciona.
 
 # 2. Un solo comando: construye y levanta TODO el stack
 ./start-demo.sh
-
-# 3. Abrir la aplicacion (esperar ~2-3 min a que arranque la JVM)
-open http://localhost:8088
 ```
 
-> El `.env` de la demo ya incluye una casilla de email del proyecto (para los codigos
-> de verificacion) y un token de Mercado Pago **en modo sandbox** (no mueve dinero real).
-> El evaluador no necesita cuentas ni tokens propios.
-
-**Que hace `start-demo.sh`:** valida que exista el `.env` y que Docker este corriendo,
-y luego levanta el stack con el overlay de demo:
+El script valida que Docker este corriendo, genera el `.env` si falta, y levanta:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.demo.yml --env-file .env up -d --build
 ```
 
+**Primera corrida:** la API descarga ~292 imagenes de cartas desde `images.pokemontcg.io`
+en paralelo y las sube al MinIO local. Esto puede tardar **5-10 minutos** segun la
+conexion. El script te indica como seguir el progreso.
+
+**Corridas siguientes:** las imagenes ya estan en MinIO — la API arranca en ~1-2 minutos.
+
+```bash
+# Ver el progreso del seed inicial (esperar "146 cards loaded successfully")
+docker compose -f docker-compose.yml -f docker-compose.demo.yml logs -f api
+
+# Una vez lista: abrir la app
+open http://localhost:8088
+```
+
 El overlay `docker-compose.demo.yml` agrega los contenedores locales de **PostgreSQL,
 Redis y MinIO** (en el `docker-compose.yml` base estan desactivados porque el equipo de
 desarrollo los consume desde un servidor remoto via tunnel) y reconfigura la API para
-conectarse a ellos dentro de la red Docker. Las credenciales (email, OAuth, Mercado Pago)
-salen del `.env` local — **nada sensible vive en el repositorio**.
+conectarse a ellos dentro de la red Docker. **Nada sensible vive en el repositorio** — las
+credenciales de email, OAuth y Mercado Pago salen del `.env` local.
 
-Flujo de registro para probar la app:
+Flujo de registro para probar la app (requiere `.env` con credenciales de email reales):
 
 1. Ir a http://localhost:8088 → **Registrarse**.
 2. Revisar el email → llega un codigo de verificacion de 6 digitos.
@@ -135,8 +143,11 @@ docker compose -f docker-compose.yml -f docker-compose.demo.yml ps
 # Logs de la API en vivo
 docker compose -f docker-compose.yml -f docker-compose.demo.yml logs -f api
 
-# Detener y limpiar
+# Detener (preserva datos en volumes)
 docker compose -f docker-compose.yml -f docker-compose.demo.yml down
+
+# Detener y borrar todo (reset completo)
+docker compose -f docker-compose.yml -f docker-compose.demo.yml down -v
 ```
 
 Verificacion rapida:

@@ -245,6 +245,11 @@ describe('ProfileInfoComponent', () => {
     expect(component.winRatePct(p)).toBe('75%');
   });
 
+  it('winRatePct() no cuenta los empates', () => {
+    const p = { wins: 3, losses: 1, draws: 4 } as any;
+    expect(component.winRatePct(p)).toBe('75%');
+  });
+
   it('winRatePct() works with PublicProfile (no draws)', () => {
     const p = { wins: 2, losses: 2 } as any; // no draws field
     expect(component.winRatePct(p)).toBe('50%');

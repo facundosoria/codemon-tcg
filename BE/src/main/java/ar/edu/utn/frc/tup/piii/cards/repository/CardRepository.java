@@ -98,6 +98,8 @@ public interface CardRepository extends JpaRepository<Card, String> {
     @Query(value = "SELECT COUNT(*)::text || '-' || COALESCE(EXTRACT(EPOCH FROM MAX(created_at))::bigint::text, '0') FROM cards_catalog", nativeQuery = true)
     String catalogFingerprint();
 
+    long countByImageSmallUrlIsNull();
+
     @Query(value = "SELECT c.types[1], COUNT(*) FROM cards_catalog c "
             + "JOIN user_collection uc ON uc.card_id = c.id AND uc.user_id = :userId "
             + "WHERE c.types IS NOT NULL AND array_length(c.types, 1) > 0 "

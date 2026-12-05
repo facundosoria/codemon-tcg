@@ -60,13 +60,20 @@ public class CardSeedRunner implements CommandLineRunner {
         );
         int expectedCount = dtos.size();
 
-        if (cardRepository.count() == expectedCount) {
-            log.info("Cards already seeded ({} cards) — skipping.", expectedCount);
-            return;
+        long currentCount = cardRepository.count();
+        if (currentCount == expectedCount) {
+            long nullImages = cardRepository.countByImageSmallUrlIsNull();
+            if (nullImages == 0) {
+                log.info("Cards already seeded ({} cards) — skipping.", expectedCount);
+                return;
+            }
+            // Cards were pre-seeded by CardCatalogFlywayCallback (stubs with null images).
+            // Run full seed to fill all fields and upload images to MinIO.
+            log.info("cards_catalog has {} stubs with null images — running full seed...", nullImages);
+        } else {
+            log.warn("Card count mismatch: DB has {}, expected {}. Upserting all cards from JSON...",
+                currentCount, expectedCount);
         }
-
-        log.warn("Card count mismatch: DB has {}, expected {}. Upserting all cards from JSON...",
-            cardRepository.count(), expectedCount);
 
         if (minioEnabled) {
             log.info("MinIO enabled — downloading images in parallel ({} threads).", IMAGE_THREADS);

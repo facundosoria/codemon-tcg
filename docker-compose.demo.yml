@@ -1,7 +1,8 @@
 # ═══════════════════════════════════════════════════════════════════
-# Overlay para EVALUACIÓN / DEMO LOCAL (profesores)
+# Overlay para EVALUACIÓN / DEMO LOCAL
 #
-# Uso (recomendado: usar el script ./start-demo.sh):
+# Uso: ./start-demo.sh  (recomendado)
+# O manualmente:
 #   docker compose \
 #     -f docker-compose.yml \
 #     -f docker-compose.demo.yml \
@@ -9,20 +10,29 @@
 #     up -d --build
 #
 # Diferencia con docker-compose.server.yml:
-#   - El front se sirve en http://localhost:8088 (puerto del compose base),
-#     no en :80 como en el server.
+#   - El front se sirve en http://localhost:8088 (port del compose base).
 #   - Usa .env local en vez de .env.server.
 #
-# Qué agrega este overlay sobre el compose base:
+# Qué agrega este overlay:
 #   - postgres, redis, minio y minio_setup como contenedores locales
-#     (todo corre en la máquina del evaluador, sin tunnel ni server remoto)
-#   - api: conecta a esos servicios de la red Docker (postgres:5432,
-#     redis:6379, minio:9000) en vez de host.docker.internal
-#   - front: nginx.server.conf proxea /minio/ al contenedor minio de la red
-#   - exporters: conectan a postgres/redis de esta red
+#     (el compose base los deja comentados porque en dev se consumen
+#     desde un servidor remoto vía tunnel.sh)
+#   - api: apunta a esos servicios por nombre Docker (postgres, redis,
+#     minio) en vez de host.docker.internal; start_period extendido
+#     porque la primera corrida seedea ~292 imágenes a MinIO.
+#   - front: nginx.server.conf que proxea /minio/ al contenedor minio.
+#   - exporters: conectan a postgres/redis de esta red.
 #
-# Las credenciales (email, OAuth, Mercado Pago) las provee el .env local
-# que el evaluador deja en esta carpeta. Nada sensible vive en el repo.
+# Flujo de seed (primera corrida):
+#   1. minio_setup crea el bucket codemon-cards y lo hace público.
+#   2. Flyway corre las 60 migraciones; CardCatalogFlywayCallback
+#      pre-seedea cards_catalog con stubs (id/name/number/supertype)
+#      para que las FK de migraciones posteriores no fallen.
+#   3. CardSeedRunner detecta imágenes null, descarga ~292 imágenes
+#      de pokemontcg.io en paralelo y las sube a MinIO.
+#   Corridas siguientes: las imágenes ya están en MinIO → skip.
+#
+# Credenciales: vienen del .env local. Nada sensible en el repo.
 # ═══════════════════════════════════════════════════════════════════
 
 services:
