@@ -2,7 +2,7 @@
 
 [← README](../README.md)
 
-Código: `BE/.../auth`, `BE/.../shared/security`, `FE/src/app/features/auth`.
+Código: [`auth`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/auth), [`shared/security`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/shared/security), [`features/auth`](../FE/src/app/features/auth).
 
 ## Tokens
 
@@ -12,15 +12,15 @@ Código: `BE/.../auth`, `BE/.../shared/security`, `FE/src/app/features/auth`.
 | Vida | 15 min (`JWT_EXPIRY_MS`) | 7 días con "Recordarme"; 30 min sin él |
 | En el servidor | no se guarda | solo su hash SHA-256, junto con el `jti` del access vigente |
 
-- `JwtAuthenticationFilter` valida la firma, consulta la lista negra en Redis y carga el usuario.
+- [`JwtAuthenticationFilter`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/shared/security/JwtAuthenticationFilter.java) valida la firma, consulta la lista negra en Redis y carga el usuario.
 - `POST /api/auth/refresh` emite un access nuevo y actualiza el `jti` asociado; el refresh token no rota.
 - `POST /api/auth/logout` revoca el refresh y pone el `jti` del access en la lista negra por el tiempo que le quede.
-- En el front, `jwtInterceptor` agrega el encabezado, ante un 401 intenta un refresh y reintenta una sola vez; además hay un refresh anticipado antes del vencimiento.
+- En el front, [`jwtInterceptor`](../FE/src/app/features/auth/shared/jwt.interceptor.ts) agrega el encabezado, ante un 401 intenta un refresh y reintenta una sola vez; además hay un refresh anticipado antes del vencimiento.
 - Las contraseñas se guardan con BCrypt (costo 10).
 
 ## Una sola sesión activa
 
-Un login con contraseña (con o sin segundo factor) desplaza las sesiones anteriores del usuario: `AuthService.displaceExistingSessions` revoca sus refresh tokens con el motivo `DISPLACED` y manda los `jti` a la lista negra con ese mismo motivo.
+Un login con contraseña (con o sin segundo factor) desplaza las sesiones anteriores del usuario: [`AuthService.displaceExistingSessions`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/auth/service/AuthService.java) revoca sus refresh tokens con el motivo `DISPLACED` y manda los `jti` a la lista negra con ese mismo motivo.
 
 El dispositivo desplazado se entera en el siguiente request: el filtro responde `401` con `error: SESSION_DISPLACED`, y el interceptor llama a `forceLogout('session_displaced')` en vez de intentar un refresh. Dentro del mismo navegador, abrir una pestaña nueva desplaza a las otras mediante el evento `storage`; recargar una pestaña no.
 
@@ -78,7 +78,7 @@ sequenceDiagram
 
 ![Pantalla del código](media/2fa-codigo.png)
 
-`TwoFactorService`:
+[`TwoFactorService`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/auth/service/TwoFactorService.java):
 
 - Código de 6 dígitos generado con `SecureRandom`; se guarda hasheado con BCrypt.
 - El cliente recibe un token de desafío (UUID) del que el servidor solo guarda el SHA-256.
@@ -94,11 +94,11 @@ El correo sale con `JavaMailSender` por SMTP con STARTTLS (Gmail en el despliegu
 - Al registrarse llega un código de 6 dígitos que vence a los **30 minutos**; 5 intentos fallidos bloquean 15 minutos.
 - Se puede reenviar (`/api/auth/resend-code`) con una espera de **60 s**. Para un correo inexistente o ya verificado responde sin hacer nada, así no revela si existe.
 - El login con contraseña se rechaza hasta que el correo esté verificado.
-- La recuperación de contraseña usa otro código por correo (`PasswordResetService`).
+- La recuperación de contraseña usa otro código por correo ([`PasswordResetService`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/auth/service/PasswordResetService.java)).
 
 ## Límite de peticiones
 
-`RateLimitInterceptor` cuenta por IP en Redis: login, 10 por minuto; registro, 5 por minuto. El chat de partida y los mensajes directos tienen su propio límite de uno por segundo.
+[`RateLimitInterceptor`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/shared/ratelimit/RateLimitInterceptor.java) cuenta por IP en Redis: login, 10 por minuto; registro, 5 por minuto. El chat de partida y los mensajes directos tienen su propio límite de uno por segundo.
 
 ## OAuth2: Google y GitHub
 
@@ -127,7 +127,7 @@ sequenceDiagram
     F->>A: GET /api/users/me
 ```
 
-`OAuth2UserService`:
+[`OAuth2UserService`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/auth/service/OAuth2UserService.java):
 
 1. Si ya existe la cuenta externa (`provider` + id), entra con ese usuario.
 2. Si no, pero hay un usuario con ese correo, vincula la cuenta.

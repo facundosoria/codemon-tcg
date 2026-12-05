@@ -16,13 +16,15 @@
 | `prometheus`, `grafana`, `tempo` | 2.54, 11.2, 2.6 | Métricas, tableros y trazas |
 | `postgres_exporter`, `redis_exporter`, `cadvisor` | | Métricas de la base, de Redis y de los contenedores |
 
-El backend está separado por dominios (`auth`, `cards`, `decks`, `booster`, `shop`, `lobby`, `game`, `friends`, `users`, `shared`). Dentro de `game`, el paquete `engine` se comunica con el resto por puertos (`EventPublisherPort`, `SnapshotRepositoryPort`, `MatchClosurePort`, `RandomizerPort`); los adaptadores de Spring y JPA quedan afuera. El front se organiza por *features* (`auth`, `game`, `lobby`, `shop`, `decks`, `collection`, `friends`, `leaderboard`, `profile`, `wallet`, `pokedex`, `home`).
+El backend está separado por dominios (`auth`, `cards`, `decks`, `booster`, `shop`, `lobby`, `game`, `friends`, `users`, `shared`). Dentro de `game`, el paquete `engine` declara puertos ([`EventPublisherPort`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/port/EventPublisherPort.java), [`SnapshotRepositoryPort`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/port/SnapshotRepositoryPort.java), [`MatchClosurePort`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/port/MatchClosurePort.java), [`RandomizerPort`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/port/RandomizerPort.java)) cuyas implementaciones con STOMP y JPA están en otros paquetes. El front se organiza por *features* (`auth`, `game`, `lobby`, `shop`, `decks`, `collection`, `friends`, `leaderboard`, `profile`, `wallet`, `pokedex`, `home`).
 
 ## Nginx
 
+Configuración: [`FE/nginx.conf`](../FE/nginx.conf) (base) y [`FE/nginx.server.conf`](../FE/nginx.server.conf) (demo y servidor).
+
 | Ruta | Destino |
 |---|---|
-| `/` | SPA (`try_files` → `index.html`, que se sirve con `no-cache`) |
+| `/` | SPA (`try_files` → [`index.html`](../FE/src/index.html), que se sirve con `no-cache`) |
 | `/api/` | `api:8080` |
 | `/ws/` | `api:8080`, con upgrade a WebSocket y timeout de 24 h |
 | `/oauth2/`, `/login/oauth2/` | `api:8080`, con `X-Forwarded-Host` y `X-Forwarded-Port` tomados del `Host` |
@@ -33,7 +35,7 @@ Los bundles compilados (con hash en el nombre) se cachean un año; en `nginx.ser
 
 ## PostgreSQL
 
-- Esquema gestionado por **Flyway**: 60 migraciones (`BE/src/main/resources/db/migration`), con Hibernate en `ddl-auto: validate`.
+- Esquema gestionado por **Flyway**: 60 migraciones ([`BE/src/main/resources/db/migration`](../BE/src/main/resources/db/migration)), con Hibernate en `ddl-auto: validate`.
 - La tabla de posiciones es una **vista materializada** (`leaderboard`) que se refresca con `CONCURRENTLY` después del commit de cada partida clasificatoria. Si el refresh falla, se registra y la partida queda cerrada igual.
 - El estado de cada partida se guarda como **snapshot JSON** después de cada acción; al terminar se podan y quedan los últimos 3.
 - Los movimientos de la moneda del juego quedan en `wallet_transactions`, con motivo, referencia y saldo resultante.
@@ -46,17 +48,18 @@ Los bundles compilados (con hash en el nombre) se cachean un año; en `nginx.ser
 | Cola clasificatoria | sorted set `matchmaking:queue` (puntaje = rating) | |
 | Hora de entrada a la cola | `matchmaking:timestamp:{userId}` | 10 min |
 | Locks distribuidos | `RedisLockRegistry`: por partida, por sala, tick de matchmaking y de timeouts | 30 s |
-| Presencia | `presence:{userId}` | 90 s |
+| Presencia para los amigos | `presence:{userId}` | 90 s |
+| Estado para las métricas (activo, ausente, en partida) | `hbstate:{userId}` con prefijo de entorno | |
 | Sesiones WebSocket abiertas | `ws_sessions:{userId}` | 1 h |
 | Eventos sociales | canal pub/sub `social:events` | |
 | Límite de peticiones | `ratelimit:{endpoint}:{ip}` | la ventana |
 | Espera del sobre diario | `booster:cooldown:{userId}` | 24 h |
 
-Todas las claves pasan por `RedisKeyBuilder`.
+Todas las claves pasan por [`RedisKeyBuilder`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/shared/redis/RedisKeyBuilder.java).
 
 ## MinIO y el seed de cartas
 
-`CardSeedRunner` lee `seed/cards.json` (146 cartas del set XY1), descarga las imágenes de pokemontcg.io con 20 hilos y hasta 3 intentos, y las sube al bucket. Es idempotente: si las cartas ya están completas no hace nada. `CardCatalogFlywayCallback` precarga filas mínimas antes de las migraciones que tienen claves foráneas contra el catálogo. Después corren los seeds de mazos iniciales, sobres, efectos de ataque y el mazo del bot difícil.
+[`CardSeedRunner`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/shared/seed/CardSeedRunner.java) lee `seed/cards.json` (146 cartas del set XY1), descarga las imágenes de pokemontcg.io con 20 hilos y hasta 3 intentos, y las sube al bucket. Es idempotente: si las cartas ya están completas no hace nada. [`CardCatalogFlywayCallback`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/shared/seed/CardCatalogFlywayCallback.java) precarga filas mínimas antes de las migraciones que tienen claves foráneas contra el catálogo. Después corren los seeds de mazos iniciales, sobres, efectos de ataque y el mazo del bot difícil.
 
 ## Docker Compose
 
