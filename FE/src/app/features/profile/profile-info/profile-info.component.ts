@@ -208,16 +208,15 @@ export class ProfileInfoComponent {
 
   // ── Helpers ───────────────────────────────────────────────────────────────
 
+  // Misma definición que la API y la tabla de posiciones: los empates no cuentan.
   winRatePct(p: UserProfile | PublicProfile): string {
-    const draws = 'draws' in p ? p.draws : 0;
-    const total = p.wins + p.losses + draws;
+    const total = p.wins + p.losses;
     if (total === 0) return '0%';
     return ((p.wins / total) * 100).toFixed(0) + '%';
   }
 
   winRateState(p: UserProfile | PublicProfile): 'good' | 'mid' | 'bad' {
-    const draws = 'draws' in p ? p.draws : 0;
-    const total = p.wins + p.losses + draws;
+    const total = p.wins + p.losses;
     if (total === 0) return 'bad';
     const pct = (p.wins / total) * 100;
     return pct >= 50 ? 'good' : pct >= 30 ? 'mid' : 'bad';

@@ -103,12 +103,12 @@ describe('LeaderboardComponent', () => {
   // ── isCurrentUser ─────────────────────────────────────────────────────────
 
   it('isCurrentUser() retorna true cuando userId coincide', () => {
-    const entry = { userId: 1, username: 'ash', rank: 1, skillRating: 1500, wins: 10, losses: 5, draws: 0, winRate: 66.7 } as any;
+    const entry = { userId: 1, username: 'ash', rank: 1, skillRating: 1500, wins: 10, losses: 5, draws: 0, winRate: 0.667 } as any;
     expect(component.isCurrentUser(entry)).toBeTrue();
   });
 
   it('isCurrentUser() retorna false cuando userId no coincide', () => {
-    const entry = { userId: 99, username: 'gary', rank: 2, skillRating: 1400, wins: 8, losses: 6, draws: 0, winRate: 57 } as any;
+    const entry = { userId: 99, username: 'gary', rank: 2, skillRating: 1400, wins: 8, losses: 6, draws: 0, winRate: 0.5714 } as any;
     expect(component.isCurrentUser(entry)).toBeFalse();
   });
 
@@ -162,15 +162,23 @@ describe('LeaderboardComponent', () => {
     expect(component.leagueColor('UNKNOWN')).toBe('var(--text-secondary)');
   });
 
+  // ── winRatePct ────────────────────────────────────────────────────────────
+
+  it('winRatePct() convierte la fracción de la API en porcentaje', () => {
+    expect(component.winRatePct({ winRate: 1 } as any)).toBe(100);
+    expect(component.winRatePct({ winRate: 0.6667 } as any)).toBe(67);
+    expect(component.winRatePct({ winRate: 0 } as any)).toBe(0);
+  });
+
   // ── winRateColor ──────────────────────────────────────────────────────────
 
   it('winRateColor() retorna verde para winRate >= 60', () => {
-    const entry = { winRate: 65 } as any;
+    const entry = { winRate: 0.65 } as any;
     expect(component.winRateColor(entry)).toBe('#97c459');
   });
 
   it('winRateColor() retorna secondary para winRate < 60', () => {
-    const entry = { winRate: 50 } as any;
+    const entry = { winRate: 0.5 } as any;
     expect(component.winRateColor(entry)).toBe('var(--text-secondary)');
   });
 
