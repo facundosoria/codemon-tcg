@@ -1,288 +1,231 @@
-<p align="center">
-  <img src="docs/assets/banner.jpg" alt="Codemon TCG" width="100%" />
-</p>
+# Codemon TCG
 
-<h1 align="center">CODEMON TCG</h1>
+> **In short:** Codemon TCG is a real-time online trading card game built as a team project for a university programming course (UTN FRC, Argentina, 2026).
+> Spring Boot 3 / Java 21 API with a server-side rules engine, STOMP over WebSocket, ELO matchmaking and PvE bots; Angular 21 front end.
+> JWT auth with single active session and e-mail 2FA, Google login, Mercado Pago sandbox payments, PostgreSQL, Redis, MinIO.
+> Runs with Docker Compose, including Prometheus, Grafana and Tempo. The rest of this document is in Spanish.
 
-Codemon TCG es un juego de cartas coleccionables online inspirado en Pokemon TCG, construido como Trabajo Practico Integrador de Programacion III - UTN-FRC.
+Juego de cartas coleccionables online: partidas en tiempo real contra otra persona o contra un bot, con las reglas validadas en el servidor.
 
-El proyecto permite jugar partidas en tiempo real con mazos de 60 cartas del set **XY1** (146 cartas), coleccionar cartas, abrir sobres, armar mazos, competir por ranking y enfrentarse a un bot con personalidad argentina.
+![Java 21](https://img.shields.io/badge/Java-21-437291)
+![Spring Boot 3.3](https://img.shields.io/badge/Spring%20Boot-3.3-6DB33F)
+![Angular 21](https://img.shields.io/badge/Angular-21-DD0031)
+![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1)
+![Redis 7](https://img.shields.io/badge/Redis-7-DC382D)
+![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED)
 
-> 📋 **¿Evaluando el proyecto?** Mapa de cada entregable obligatorio → ubicación exacta en **[docs/ENTREGABLES.md](docs/ENTREGABLES.md)**.
+![Turno de una partida contra el bot: asignar energía, terminar el turno y ver la jugada del rival](docs/media/partida-turno.gif)
 
----
+<!-- GIF: portada-jugabilidad.gif — turno completo con ataque: asignar energía, atacar, daño aplicado y respuesta del rival, en plano de tablero -->
+*GIF de portada provisorio: falta la versión con un ataque.*
 
-## Que es
+## Aviso
 
-Codemon TCG es una aplicacion fullstack que integra frontend, backend, base de datos, tiempo real e infraestructura Docker para ofrecer una experiencia jugable de cartas coleccionables.
+Proyecto académico hecho por fans para **Programación III, UTN Facultad Regional Córdoba, 2026**. No tiene fines comerciales ni relación con Nintendo, Game Freak o The Pokémon Company; las marcas, nombres e ilustraciones de cartas pertenecen a sus dueños. Los pagos funcionan contra el sandbox de Mercado Pago. Es un **proyecto de equipo**.
 
-Incluye:
+El README que entregó el equipo se conserva en [docs/README-equipo.md](docs/README-equipo.md).
 
-- Autenticacion con JWT, refresh tokens y 2FA por email.
-- Catalogo de cartas XY1 con imagenes almacenadas en MinIO.
-- Coleccion personal, apertura de sobres y tienda con Mercado Pago sandbox.
-- Constructor y validador de mazos.
-- Partidas PvE contra bot, salas privadas y matchmaking ranked por ELO.
-- Comunicacion en tiempo real por WebSocket STOMP.
-- Ranking, estadisticas, perfil de usuario y monitoreo con Prometheus/Grafana.
+## Qué se puede hacer
 
----
+### Tres modos de juego
+Contra un bot (tres dificultades), sala privada con un código de 6 caracteres, o cola clasificatoria.
 
-## Stack tecnologico
+<!-- GIF: modos-y-sala-privada.gif — selector de modo, crear sala, el segundo navegador entra con el código y ambos marcan "listo" -->
+*GIF pendiente.*
 
-| Capa | Tecnologia |
-|---|---|
-| Backend | Java 21 · Spring Boot 3.x · Spring Security · WebSocket STOMP |
-| Frontend | Angular 21+ · TypeScript strict · Tailwind CSS 3 · SockJS/StompJS |
-| Base de datos | PostgreSQL 16 · Flyway (60 migraciones) · Redis 7 |
-| Almacenamiento | MinIO · imagenes de cartas (small + large) |
-| Gateway | Nginx · local `http://localhost:8088` · produccion `http://capa8.servidin.net.ar` (HTTP:80; HTTPS pendiente) |
-| Monitoreo | Prometheus · Grafana |
-| Pagos | Mercado Pago API (sandbox) |
-| Testing | JUnit 5 · Mockito · Testcontainers · Playwright E2E |
+### Partida en tiempo real
+El motor de reglas corre en el servidor. Cada jugada se envía por REST y el resultado llega a los dos jugadores por WebSocket. → [Juego y bots](docs/juego-y-bots.md)
 
-Mas detalle: [docs/01-producto/TECNOLOGIAS.md](docs/01-producto/TECNOLOGIAS.md).
+<!-- GIF: pvp-dos-ventanas.gif — dos navegadores lado a lado; la jugada de uno aparece en la pantalla del otro y se manda un mensaje por el chat -->
+*GIF pendiente (el de arriba es contra el bot).*
 
----
+### Clasificatoria con ELO y ranking
+La cola empareja por rating, y al cerrar la partida se recalculan ELO, liga y experiencia.
+
+![Cola clasificatoria: búsqueda, rival encontrado y cuenta regresiva](docs/media/clasificatoria.gif)
+
+![Resultado con el ELO nuevo, tabla de posiciones y perfil](docs/media/ranking.gif)
+
+### Colección y mazos
+Constructor con las reglas del mazo (60 cartas, 4 copias por nombre) validadas en el front y otra vez en la API, autocompletado y tres mazos iniciales. → [Tienda, colección y pagos](docs/pagos.md#colección-y-mazos)
+
+![Armado de un mazo en el constructor](docs/media/mazos.gif)
+
+### Tienda y apertura de sobres
+Sobres que se compran con la moneda del juego, con descuento de saldo y registro del movimiento en la misma transacción.
+
+![Compra de un sobre y pantalla de apertura](docs/media/sobres.gif)
+
+<!-- GIF: sobres-revelado.gif — revelado carta por carta y resumen del sobre, por debajo de 10 MB -->
+*Falta el GIF del revelado.*
+
+### Monedas con Mercado Pago
+Tres paquetes en pesos; el checkout se abre en otra pestaña y las monedas se acreditan cuando la API verifica el pago con Mercado Pago.
+
+![Paquetes de monedas](docs/media/monedas.gif)
+
+<!-- GIF: mercadopago-checkout.gif — pago en sandbox, vuelta a la tienda con el saldo actualizado e historial, sin mostrar el mail del comprador ni la tarjeta -->
+*Falta el tramo del checkout.*
+
+### Login con 2FA y Google
+Si la IP es nueva, pide un código de 6 dígitos por correo. Iniciar sesión en otro dispositivo cierra la sesión anterior. → [Autenticación](docs/autenticacion.md)
+
+<img src="docs/media/2fa-codigo.png" alt="Pantalla del segundo factor con el código de 6 dígitos" width="640">
+
+<!-- GIF: login-2fa-google.gif — usuario y contraseña, pantalla del código, entrada al juego; botón de Google sin mostrar la selección de cuentas -->
+*GIF pendiente.*
 
 ## Arquitectura
 
-```mermaid
-flowchart LR
-    Browser["Browser<br/>localhost:8088 (local)<br/>capa8.servidin.net.ar:80 (prod)"]
+![Diagrama de arquitectura](docs/media/arquitectura.svg)
 
-    subgraph Docker["Docker Compose"]
-        Nginx["Nginx<br/>gateway"]
-        Angular["Angular 21+"]
-        API["Spring Boot<br/>Java 21"]
-        PG[("PostgreSQL 16")]
-        Redis[("Redis 7")]
-        MinIO[("MinIO<br/>imagenes")]
-        Prom["Prometheus"]
-        Graf["Grafana"]
-    end
+- Un solo punto de entrada: Nginx sirve la SPA de Angular y hace de proxy para `/api`, `/ws`, `/oauth2` y `/minio`. La API no publica puerto.
+- Las acciones de juego entran por `POST /api/games/{id}/action`. Lo que cambia sale por STOMP: un canal público por partida y colas privadas por jugador.
+- PostgreSQL guarda usuarios, mazos, partidas y un snapshot JSON del estado después de cada acción; el esquema lo maneja Flyway (60 migraciones).
+- Redis tiene la cola de matchmaking, la lista negra de JWT, los locks distribuidos por partida, la presencia y los límites de peticiones.
+- MinIO sirve las imágenes de las cartas, que la API descarga de pokemontcg.io en el primer arranque.
+- Prometheus, Grafana y Tempo vienen en el mismo Compose, con tableros y fuentes de datos versionados en el repositorio.
 
-    MP["Mercado Pago<br/>externo"]
+Versión PNG del diagrama: [docs/media/arquitectura.png](docs/media/arquitectura.png). Detalle, datos e infraestructura: [docs/arquitectura.md](docs/arquitectura.md).
 
-    Browser -->|"HTTP / WS"| Nginx
-    Nginx -->|"/"| Angular
-    Nginx -->|"/api /ws"| API
-    Nginx -->|"/minio"| MinIO
-    API --> PG
-    API --> Redis
-    API --> MinIO
-    API <-->|"pagos / webhooks"| MP
-    Prom -->|"scraping"| API
-    Graf -->|"query"| Prom
-```
+## Cómo está hecho
 
-El entorno local usa Nginx como gateway unico en `http://localhost:8088`. El despliegue productivo actual sirve por **HTTP en el puerto 80** (`http://capa8.servidin.net.ar`) usando el overlay `docker-compose.server.yml`. La migracion a HTTPS (dominio + TLS) esta documentada como mejora futura.
+| Tema | En una línea | Detalle |
+|---|---|---|
+| Tiempo real | STOMP sobre SockJS; el JWT se valida en el `CONNECT` y cada suscripción a una partida o sala se autoriza | [juego-y-bots.md](docs/juego-y-bots.md#tiempo-real) |
+| Motor de juego | Máquina de estados, cadena de handlers para el ataque, lock por partida en Redis, temporizador y reconexión | [juego-y-bots.md](docs/juego-y-bots.md#motor-de-juego) |
+| Bots | EASY sigue un orden fijo y ataca al azar; MEDIUM no desperdicia energía y busca el knockout; HARD juega entrenadores y puntúa cada acción | [juego-y-bots.md](docs/juego-y-bots.md#bots) |
+| Matchmaking y ELO | Sorted set en Redis, ventana de ±100 que crece hasta ±300, K = 32, seis ligas | [juego-y-bots.md](docs/juego-y-bots.md#modalidades-matchmaking-y-progresión) |
+| Autenticación | JWT de 15 min + refresh guardado como hash, una sesión activa, IPs de confianza por 7 días, 2FA, OAuth2 | [autenticacion.md](docs/autenticacion.md) |
+| Pagos y tienda | Preferencia de Mercado Pago, verificación contra su API y libro de movimientos de monedas | [pagos.md](docs/pagos.md) |
+| Observabilidad | Métricas propias con Micrometer, 5 tableros de Grafana y trazas en Tempo | [más abajo](#observabilidad) |
+| Calidad | 2.581 tests de backend, specs de Angular y E2E con Playwright | [más abajo](#calidad) |
 
-- Gateway local: [docs/07-infraestructura/GATEWAY_LOCAL.md](docs/07-infraestructura/GATEWAY_LOCAL.md)
-- Manual de despliegue (produccion real, HTTP:80): [docs/07-infraestructura/MANUAL_DESPLIEGUE.md](docs/07-infraestructura/MANUAL_DESPLIEGUE.md)
-- Produccion HTTPS (futuro): [docs/07-infraestructura/GATEWAY_PRODUCCION_HTTPS.md](docs/07-infraestructura/GATEWAY_PRODUCCION_HTTPS.md)
+## Observabilidad
 
----
+![Recorrido del tablero Sistema en Grafana](docs/media/grafana.gif)
 
-## Quick Start — Evaluacion / Demo
+| Negocio | Contenedores |
+|---|---|
+| ![Tablero de negocio](docs/media/grafana-negocio.png) | ![Tablero de contenedores](docs/media/grafana-contenedores.png) |
 
-Forma recomendada para **levantar el proyecto completo en una sola maquina** (todo
-local: API, frontend, PostgreSQL, Redis, MinIO y monitoreo), sin tunnel ni servidor
-remoto. Pensada para evaluadores.
+- Prometheus consulta cada 15 s la API (`/actuator/prometheus`), `postgres_exporter`, `redis_exporter`, cAdvisor y a sí mismo.
+- `CodemonMetrics` agrega métricas del juego: usuarios online, ausentes y en partida, sesiones WebSocket, partidas iniciadas, terminadas y canceladas, duración, cola de matchmaking, sobres, monedas compradas e ingresos en pesos.
+- Cinco tableros provisionados desde `infra/monitoring/grafana`: Sistema, Contenedores, Negocio, PostgreSQL y Redis.
+- Las trazas salen por OTLP hacia Tempo con muestreo del 100 % (`TRACING_SAMPLING`). Guía y consultas TraceQL: [infra/monitoring/TRACING.md](infra/monitoring/TRACING.md).
 
-**Requisitos:** Docker Desktop instalado y corriendo.
+<!-- GIF: tempo-traza.gif — Grafana Explore con Tempo: abrir la traza de un request y ver la cascada de spans -->
+*Falta la captura de trazas.*
+
+![Targets de Prometheus en UP](docs/media/prometheus-targets.png)
+
+## Calidad
+
+Backend, corrida completa del **5 de diciembre de 2026** sobre esta rama: **2.581 tests, 0 fallos**.
+
+| Cobertura JaCoCo (backend) | |
+|---|---|
+| Líneas | 96,3 % |
+| Instrucciones | 96,0 % |
+| Ramas | 86,6 % |
+
+La medición excluye DTOs, entidades, configuración, seeds, métricas, jobs, excepciones y el handler de OAuth2 (ver `BE/pom.xml`). El reporte entregado está en [docs/jacoco-report](docs/jacoco-report).
+
+- JUnit 5 y Mockito; el motor tiene casos de integración nombrados por regla (mulligan, evolución, knockout, victoria por premios y por quedarse sin Pokémon).
+- Front: specs de Angular con Karma/Jasmine. No los corrí completos en este corte, así que no doy cifra de cobertura.
+- E2E con Playwright en [FE/e2e](FE/e2e): login hasta el lobby, y crear mazo → partida PvE → un turno. El perfil `e2e` desactiva el 2FA por IP nueva solo para esas corridas.
+- No hay integración continua que compile o corra tests: el único workflow de GitHub Actions automatiza issues y pull requests.
+
+## Mi rol
+
+<!-- TODO Facundo: una o dos frases sobre tu rol dentro del equipo (cómo se repartieron los tres equipos, de qué te encargabas). -->
+
+**Commits** (`git shortlog -sne` sobre las ramas del repositorio del equipo, corte al **27 de junio de 2026**, fin de la entrega): **228** a mi nombre, **190** sin contar merges, bajo dos identidades de Git. Sin merges es la cifra más alta del equipo (la siguiente es 184). Cerca de la mitad de esos 190 son de un mundo 3D experimental que se sacó antes de la entrega.
+
+<!-- TODO Facundo: hay además 145 commits sin merges (146 en total) firmados con tu correo pero con el nombre de usuario de otra persona del equipo. No están contados. Confirmá de quién son. -->
+
+Según los commits a mi nombre, en lo que quedó en el producto trabajé en:
+
+- Observabilidad: trazas distribuidas con Tempo, métricas de presencia y de usuarios en partida.
+- Presencia en tiempo real (activo, ausente, en partida) y modo de partida visible para los amigos.
+- Sesiones: desplazamiento entre pestañas y corrección del guardado de IPs de confianza.
+- Tienda: monto del paquete premium, condición de carrera en el saldo e historial de compras.
+- Rendimiento del front (render e imágenes), sonido y música.
+- Calidad: specs de front y back, flujo E2E con Playwright, casos de integración del motor y las fachadas `RuleValidator` y `TurnManager`.
+- Chat de los bots en español e inglés, y documentación de los entregables.
+
+<!-- TODO Facundo: revisar la lista; agregar lo que hiciste sin commit propio (liderazgo, deploy en el servidor, revisiones). -->
+
+**Después de la entrega** (diciembre de 2026) corregí, por mi cuenta:
+
+- el ranking no se actualizaba al terminar una clasificatoria: la vista materializada se refrescaba antes del commit;
+- el porcentaje de victorias aparecía como fracción en la tabla de posiciones;
+- las rutas inexistentes respondían 500 en vez de 404;
+- el login con Google armaba el `redirect_uri` sin el puerto detrás de Nginx;
+- faltaba un texto traducido en el tablero;
+- dos paneles de Grafana (requests por endpoint y por código HTTP) se leían mal.
+
+## Cómo levantarlo
+
+Requisitos: Docker Desktop (o Docker Engine con Compose v2), una conexión a internet para el primer arranque y Bash para el script.
 
 ```bash
-# 1. (Recomendado) Colocar el .env que entregamos aparte en la raiz del repo.
-#    Viene con las credenciales reales de email y Mercado Pago sandbox.
-#    Si no tenes el .env, el script lo genera automaticamente con valores por
-#    defecto — la app arranca igual, pero el email de verificacion no funciona.
-
-# 2. Un solo comando: construye y levanta TODO el stack
+cp .env.example .env     # opcional: el script lo copia si no existe
 ./start-demo.sh
 ```
 
-El script valida que Docker este corriendo, genera el `.env` si falta, y levanta:
+La primera corrida descarga las imágenes de las cartas y las sube a MinIO (unos minutos). La app queda en <http://localhost:8088>, Grafana en <http://localhost:3000> y Prometheus en <http://localhost:9090>.
+
+Sin completar `.env` no funcionan el correo (verificación de cuenta y 2FA), el login con Google (`OAUTH_GOOGLE_*`) ni los pagos (`MP_ACCESS_TOKEN`). Como el registro exige verificar el correo, para crear cuentas nuevas hace falta SMTP.
+
+### La imagen de MinIO ya no está en Docker Hub
+
+`minio/minio` y `minio/mc` dejaron de poder descargarse, así que `start-demo.sh` falla en una máquina que no las tenga en caché. Se reemplazan con un archivo local, por ejemplo `docker-compose.minio-fix.yml`:
+
+```yaml
+services:
+  minio:
+    image: bitnamilegacy/minio:2024.9.22
+    user: root
+    entrypoint: ["minio"]
+    command: ["server", "/data", "--console-address", ":9001"]
+
+  minio_setup:
+    image: bitnamilegacy/minio-client:2024.9.16
+    user: root
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 ${MINIO_USER:-codemon} ${MINIO_PASSWORD:-codemon123};
+      mc mb --ignore-existing local/codemon-cards;
+      mc anonymous set download local/codemon-cards;
+      exit 0;
+      "
+```
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.demo.yml --env-file .env up -d --build
+docker compose -f docker-compose.yml -f docker-compose.demo.yml -f docker-compose.minio-fix.yml --env-file .env up -d --build
 ```
 
-**Primera corrida:** la API descarga ~292 imagenes de cartas desde `images.pokemontcg.io`
-en paralelo y las sube al MinIO local. Esto puede tardar **5-10 minutos** segun la
-conexion. El script te indica como seguir el progreso.
+### Problema conocido
 
-**Corridas siguientes:** las imagenes ya estan en MinIO — la API arranca en ~1-2 minutos.
+Swagger UI queda en blanco a través de Nginx: la regla de caché por extensión (`.js`, `.css`) le gana a `location /swagger-ui`. El contrato en `/v3/api-docs` sí responde.
 
-```bash
-# Ver el progreso del seed inicial (esperar "146 cards loaded successfully")
-docker compose -f docker-compose.yml -f docker-compose.demo.yml logs -f api
+![Los contenedores del stack de demo](docs/media/docker-compose-ps.png)
 
-# Una vez lista: abrir la app
-open http://localhost:8088
-```
+## Documentación
 
-El overlay `docker-compose.demo.yml` agrega los contenedores locales de **PostgreSQL,
-Redis y MinIO** (en el `docker-compose.yml` base estan desactivados porque el equipo de
-desarrollo los consume desde un servidor remoto via tunnel) y reconfigura la API para
-conectarse a ellos dentro de la red Docker. **Nada sensible vive en el repositorio** — las
-credenciales de email, OAuth y Mercado Pago salen del `.env` local.
+- [Arquitectura, datos e infraestructura](docs/arquitectura.md)
+- [Autenticación y sesiones](docs/autenticacion.md)
+- [Juego, bots, modalidades y tiempo real](docs/juego-y-bots.md)
+- [Tienda, colección, mazos y pagos](docs/pagos.md)
+- [Documentación original del equipo](docs/INDICE.md)
 
-Flujo de registro para probar la app (requiere `.env` con credenciales de email reales):
+## Equipo y créditos
 
-1. Ir a http://localhost:8088 → **Registrarse**.
-2. Revisar el email → llega un codigo de verificacion de 6 digitos.
-3. Ingresar el codigo en la app → login habilitado → acceso a juego, mazos y tienda.
+Trabajo práctico integrador hecho en equipo.
 
-Comandos utiles del stack de demo:
+<!-- TODO Facundo: nombres con su permiso -->
 
-```bash
-# Estado de los contenedores
-docker compose -f docker-compose.yml -f docker-compose.demo.yml ps
+Datos e imágenes de cartas: [pokemontcg.io](https://pokemontcg.io), set XY1.
 
-# Logs de la API en vivo
-docker compose -f docker-compose.yml -f docker-compose.demo.yml logs -f api
-
-# Detener (preserva datos en volumes)
-docker compose -f docker-compose.yml -f docker-compose.demo.yml down
-
-# Detener y borrar todo (reset completo)
-docker compose -f docker-compose.yml -f docker-compose.demo.yml down -v
-```
-
-Verificacion rapida:
-
-```bash
-curl http://localhost:8088/actuator/health
-curl http://localhost:8088/api/cards?size=3
-```
-
-> **Desarrollo:** el equipo usa `docker compose up -d --build` (sin overlay) apuntando a
-> la infraestructura compartida via `tunnel.sh`. Si vas a desarrollar o necesitas mas
-> comandos, lee [CONTRIBUTING.md](CONTRIBUTING.md).
-
----
-
-## Servicios principales
-
-| Servicio | URL |
-|---|---|
-| Aplicacion (gateway) | http://localhost:8088 |
-| Swagger UI | http://localhost:8088/swagger-ui.html |
-| Grafana | http://localhost:3000 |
-| Prometheus | http://localhost:9090 |
-| MinIO Console | http://localhost:9001 |
-| PostgreSQL | localhost:5433 |
-
-Credenciales locales y detalles de verificacion: [CONTRIBUTING.md](CONTRIBUTING.md#servicios-y-verificacion).
-
----
-
-## Testing y cobertura
-
-```bash
-# Backend: tests (unitarios + integración) y reporte de cobertura JaCoCo
-cd BE && ./mvnw test
-open BE/target/site/jacoco/index.html      # reporte de cobertura
-
-# Frontend: unitarios y E2E (stack levantado en localhost:8088)
-cd FE && npm test                          # unitarios (Karma)
-cd FE && npm run e2e                        # E2E (Playwright)
-```
-
-Guía completa (niveles, casos de integración, E2E del flujo): [docs/05-referencia-tecnica/TESTING_Y_COBERTURA.md](docs/05-referencia-tecnica/TESTING_Y_COBERTURA.md).
-
----
-
-## Estructura del repositorio
-
-```text
-codemon/
-├── BE/                         Backend Spring Boot (Java 21)
-├── FE/                       Frontend Angular 21+
-├── infra/monitoring/            Prometheus + Grafana
-├── scripts/                     Tooling de verificacion, trazabilidad y sync
-├── docs/                        Documentacion completa del proyecto
-├── docker-compose.yml           Stack base (DB/Redis/MinIO via tunnel remoto)
-├── docker-compose.demo.yml      Overlay de demo/evaluacion (infra 100% local)
-├── docker-compose.server.yml    Overlay de produccion (HTTP:80, infra propia)
-├── start-demo.sh                Levanta la demo completa con un comando
-├── .env.example                 Plantilla de variables de entorno
-└── CONTRIBUTING.md              Guia para desarrolladores
-```
-
-Mapa completo de documentacion: [docs/INDICE.md](docs/INDICE.md).
-
----
-
-## Documentacion
-
-| Quiero... | Leer |
-|---|---|
-| Ver el mapa de entregables (rúbrica) | [docs/ENTREGABLES.md](docs/ENTREGABLES.md) |
-| Correr tests y ver cobertura | [docs/05-referencia-tecnica/TESTING_Y_COBERTURA.md](docs/05-referencia-tecnica/TESTING_Y_COBERTURA.md) |
-| Entender el proyecto como visitante | [README.md](README.md) |
-| Trabajar en el proyecto | [CONTRIBUTING.md](CONTRIBUTING.md) |
-| Ver el mapa completo de docs | [docs/INDICE.md](docs/INDICE.md) |
-| Empezar desde cero como dev | [docs/03-equipos/GUIA_PRIMER_DIA.md](docs/03-equipos/GUIA_PRIMER_DIA.md) |
-| Revisar la especificacion funcional del producto | [docs/01-producto/ESPECIFICACION_PRODUCTO.md](docs/01-producto/ESPECIFICACION_PRODUCTO.md) |
-| Consultar planificacion Scrum | [docs/02-planificacion/README.md](docs/02-planificacion/README.md) |
-| Ver contratos de API | [docs/05-referencia-tecnica/CONTRATOS_API.md](docs/05-referencia-tecnica/CONTRATOS_API.md) |
-| Desplegar en produccion | [docs/07-infraestructura/MANUAL_DESPLIEGUE.md](docs/07-infraestructura/MANUAL_DESPLIEGUE.md) |
-| Decisiones de diseño y patrones | [docs/05-referencia-tecnica/PATRONES_DISENO.md](docs/05-referencia-tecnica/PATRONES_DISENO.md) |
-| Consultar reglas del juego | [docs/06-reglas-juego/REGLAS_INDEX.md](docs/06-reglas-juego/REGLAS_INDEX.md) |
-
----
-
-## Organizacion del trabajo
-
-El proyecto se organiza con Scrum, sprints semanales, tres equipos de trabajo y gates de sincronizacion entre frontend, backend e infraestructura.
-
-- Planificacion, backlog, sprints y gates: [docs/02-planificacion/README.md](docs/02-planificacion/README.md)
-- Equipos y responsabilidades: [docs/02-planificacion/04_proceso/EQUIPOS.md](docs/02-planificacion/04_proceso/EQUIPOS.md)
-- Guias por equipo: [docs/03-equipos/](docs/03-equipos/)
-
----
-
-## Integrantes
-
-<table>
-  <tr>
-    <td align="center">
-      <a href="https://github.com/facundosoria">
-        <img src="https://github.com/facundosoria.png" width="88" alt="Facu"/><br/>
-        <sub><b>Facu</b></sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/Brf93">
-        <img src="https://github.com/Brf93.png" width="88" alt="Franco"/><br/>
-        <sub><b>Franco</b></sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/421498-1w1-Fernandez-Gonzalo">
-        <img src="https://github.com/421498-1w1-Fernandez-Gonzalo.png" width="88" alt="Gonza"/><br/>
-        <sub><b>Gonza</b></sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/zamjoaco">
-        <img src="https://github.com/zamjoaco.png" width="88" alt="Joaco"/><br/>
-        <sub><b>Joaco</b></sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/412432-Castelli-Nicolas-Francisco">
-        <img src="https://github.com/412432-Castelli-Nicolas-Francisco.png" width="88" alt="Nico"/><br/>
-        <sub><b>Nico</b></sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/Rafacastro421272">
-        <img src="https://github.com/Rafacastro421272.png" width="88" alt="Rafa"/><br/>
-        <sub><b>Rafa</b></sub>
-      </a>
-    </td>
-  </tr>
-</table>
+<!-- TODO Facundo: créditos de música y efectos de sonido (hay commits que mencionan Epidemic Sound; revisar la licencia antes de hacer público el repo) y de los modelos 3D que quedan en el historial. -->
