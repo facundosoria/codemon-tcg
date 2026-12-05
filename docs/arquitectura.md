@@ -28,7 +28,7 @@ Configuración: [`FE/nginx.conf`](../FE/nginx.conf) (base) y [`FE/nginx.server.c
 | `/api/` | `api:8080` |
 | `/ws/` | `api:8080`, con upgrade a WebSocket y timeout de 24 h |
 | `/oauth2/`, `/login/oauth2/` | `api:8080`, con `X-Forwarded-Host` y `X-Forwarded-Port` tomados del `Host` |
-| `/actuator/`, `/swagger-ui`, `/v3/api-docs` | `api:8080` |
+| `/actuator/health`, `/swagger-ui`, `/v3/api-docs` | `api:8080` |
 | `/minio/` | `minio:9000`, con caché de un año |
 
 Los bundles compilados (con hash en el nombre) se cachean un año; en `nginx.server.conf`, imágenes y audio sin hash, 30 días. Se fuerza `charset utf-8` porque sin él se rompían los caracteres multibyte de los bundles.
