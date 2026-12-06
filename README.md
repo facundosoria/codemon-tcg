@@ -173,11 +173,11 @@ Contrato OpenAPI generado con springdoc en `/v3/api-docs`. Hoy escanea los paque
 
 ![Swagger UI de la API: recorrido por los controladores y detalle del endpoint que lista las cartas](docs/media/swagger.gif)
 
-La interfaz de Swagger hoy no carga a través de Nginx (ver [Limitaciones conocidas](#limitaciones-conocidas)); para la grabación, sus archivos se tomaron directamente de la API.
+Con el stack levantado, Swagger UI se abre en <http://localhost:8088/swagger-ui/index.html>.
 
 ## Calidad
 
-Suite completa del backend, ejecutada el **6 de diciembre de 2026**: **2600 tests, 0 fallos**.
+Suite completa del backend, ejecutada el **6 de diciembre de 2026**: **2603 tests, 0 fallos**.
 
 | Cobertura del backend (JaCoCo) | |
 |---|---|
@@ -271,7 +271,6 @@ La demo usa `bitnamilegacy/minio` y `bitnamilegacy/minio-client` porque las ofic
 
 ## Limitaciones conocidas
 
-- Swagger UI queda en blanco a través de Nginx: la regla de caché para `.js` y `.css` le gana a `location /swagger-ui` ([`FE/nginx.server.conf`](FE/nginx.server.conf)). El contrato en `/v3/api-docs` sí responde.
 - No hay integración continua que compile o ejecute tests; el único [workflow](.github/workflows/project-automation.yml) automatiza issues y pull requests.
 - El despliegue del equipo usó HTTP ([`docker-compose.server.yml`](docker-compose.server.yml)); HTTPS quedó pendiente.
 - La API admite login con GitHub ([`application.yml`](BE/src/main/resources/application.yml)), pero la [pantalla de ingreso](FE/src/app/features/auth/login/login.component.ts) solo ofrece Google.
@@ -302,6 +301,7 @@ Trabajé sobre todo en backend e infraestructura: la observabilidad completa (Pr
 | Actuator estaba publicado entero | Solo `/actuator/health` sale por Nginx: [`FE/nginx.conf`](FE/nginx.conf) |
 | El login social pasaba los tokens por la URL | Código de un solo uso canjeado por POST: [`OAuthCodeService`](BE/src/main/java/ar/edu/utn/frc/tup/piii/auth/service/OAuthCodeService.java) |
 | Dos confirmaciones de un mismo pago podían pisarse | Cambio de estado condicional e id de pago único: [`MpPaymentServiceImpl`](BE/src/main/java/ar/edu/utn/frc/tup/piii/shop/service/MpPaymentServiceImpl.java) |
+| Swagger UI quedaba en blanco a través de Nginx | `location ^~ /swagger-ui`, para que no la capture la regla de caché de `.js` y `.css`: [`FE/nginx.conf`](FE/nginx.conf) |
 | Faltaba un texto traducido en el tablero | [`es.json`](FE/public/i18n/es.json) y [`en.json`](FE/public/i18n/en.json) |
 | Dos paneles de Grafana se leían mal | [`codemon-sistema.json`](infra/monitoring/grafana/provisioning/dashboards/codemon-sistema.json) |
 
