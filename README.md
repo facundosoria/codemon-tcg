@@ -51,7 +51,7 @@ Juego de cartas coleccionables online, con partidas en tiempo real y todas las r
 
 ## El juego en imágenes
 
-[Ver todos los GIFs](docs/galeria.md), agrupados por flujo.
+Acá van los flujos principales. El resto está en la [galería](docs/galeria.md).
 
 ### Modos de juego
 
@@ -59,7 +59,7 @@ Juego de cartas coleccionables online, con partidas en tiempo real y todas las r
 
 ### Partida en tiempo real y bots
 
-Cada jugada la valida el servidor y los cambios llegan al tablero por WebSocket, tanto las propias como las del bot.
+El servidor valida cada jugada. Los cambios, propios o del bot, llegan al tablero por WebSocket.
 
 | Ataque, KO y contraataque | Cambio de turno |
 |---|---|
@@ -97,11 +97,11 @@ Las monedas pagadas se acreditan recién cuando la API verifica el pago contra M
 
 ### Autenticación
 
-Usuario y contraseña o Google; desde una IP nueva se pide además un código por correo. Detalle en [Autenticación](docs/autenticacion.md).
+Se entra con usuario y contraseña o con Google. Desde una IP nueva, el login pide además un código de 6 dígitos que llega por correo. Detalle en [Autenticación](docs/autenticacion.md).
 
 ![Ingreso con usuario y contraseña: acceso concedido y entrada al inicio del juego](docs/media/login.gif)
 
-Desde una IP nueva el login pide un código de 6 dígitos que llega por correo: recorrido completo, con el mail abierto en un buzón de prueba (Mailpit).
+Este es el recorrido con 2FA, con el mail abierto en un buzón de prueba (Mailpit).
 
 ![Login con 2FA: usuario y contraseña, pantalla del código, el mail en Mailpit y entrada al juego](docs/media/login-2fa.gif)
 
@@ -121,7 +121,7 @@ Desde una IP nueva el login pide un código de 6 dígitos que llega por correo: 
 | Imágenes | MinIO, cargado desde pokemontcg.io en el primer arranque | [`CardSeedRunner`](BE/src/main/java/ar/edu/utn/frc/tup/piii/shared/seed/CardSeedRunner.java) |
 | Operación | Prometheus, Grafana y Tempo en el mismo Compose, con tableros versionados | [`infra/monitoring`](infra/monitoring) |
 
-Componentes, Redis clave por clave y archivos de Compose: [docs/arquitectura.md](docs/arquitectura.md). Diagrama en [PNG](docs/media/arquitectura.png).
+El detalle de los componentes, las claves de Redis y los archivos de Compose está en [docs/arquitectura.md](docs/arquitectura.md). El diagrama también está en [PNG](docs/media/arquitectura.png).
 
 ## Ingeniería
 
@@ -169,15 +169,15 @@ Componentes, Redis clave por clave y archivos de Compose: [docs/arquitectura.md]
 
 ## API
 
-Contrato OpenAPI generado con springdoc en `/v3/api-docs`. Hoy escanea los paquetes `controllers`, `cards`, `auth` y `friends` ([`application.yml`](BE/src/main/resources/application.yml)).
+El contrato OpenAPI lo genera springdoc en `/v3/api-docs`. Hoy escanea los paquetes `controllers`, `cards`, `auth` y `friends` ([`application.yml`](BE/src/main/resources/application.yml)).
 
 ![Swagger UI de la API: recorrido por los controladores y detalle del endpoint que lista las cartas](docs/media/swagger.gif)
 
-La interfaz de Swagger hoy no carga a través de Nginx (ver [Limitaciones conocidas](#limitaciones-conocidas)); para la grabación, sus archivos se tomaron directamente de la API.
+Con el stack levantado, Swagger UI se abre en <http://localhost:8088/swagger-ui/index.html>.
 
 ## Calidad
 
-Suite completa del backend, ejecutada el **6 de diciembre de 2026**: **2600 tests, 0 fallos**.
+El backend tiene **2603 tests, 0 fallos** en la última corrida de la suite (**6 de diciembre de 2026**).
 
 | Cobertura del backend (JaCoCo) | |
 |---|---|
@@ -213,7 +213,7 @@ La primera vez la API descarga las imágenes de las cartas y tarda unos minutos 
 
 ### Modo demo sin configuración
 
-No hace falta completar nada: [`start-demo.sh`](start-demo.sh) copia [`.env.example`](.env.example) y con esos valores levanta el stack.
+No hace falta completar nada. [`start-demo.sh`](start-demo.sh) copia [`.env.example`](.env.example) y levanta el stack con esos valores.
 
 #### Cómo entrar sin correo
 
@@ -228,17 +228,17 @@ docker compose -f docker-compose.yml -f docker-compose.demo.yml --env-file .env 
 | Nueva | Registrarse en <http://localhost:8088> con cualquier correo (puede ser inventado) y cargar el código del log en la pantalla de verificación | 3 mazos iniciales para jugar; colección vacía y 0 monedas |
 | De prueba: `master` / `master1234` | Al entrar desde una IP nueva pide el 2FA: el código está en el log | Las 146 cartas y 9.999.999 monedas; sin mazos |
 
-El código solo se escribe en el log si lo habilita [`docker-compose.demo.yml`](docker-compose.demo.yml) **y** `EMAIL_USERNAME` está vacío ([`EmailService`](BE/src/main/java/ar/edu/utn/frc/tup/piii/auth/service/EmailService.java)). La demo es para uso local: `master` tiene una contraseña pública.
+El código solo se escribe en el log si lo habilita [`docker-compose.demo.yml`](docker-compose.demo.yml) **y** `EMAIL_USERNAME` está vacío ([`EmailService`](BE/src/main/java/ar/edu/utn/frc/tup/piii/auth/service/EmailService.java)). La demo es solo para uso local, porque la contraseña de `master` es pública.
 
 #### Ver los mails sin una cuenta de correo
 
-Para ver cómo quedan los mails (código de 2FA, verificación de cuenta, recuperar contraseña) sin configurar SMTP, el overlay opcional [`docker-compose.mail.yml`](docker-compose.mail.yml) suma [Mailpit](https://mailpit.axllent.org/) (`axllent/mailpit:v1.34.0`) y apunta la API a él (`mailpit:1025`, sin TLS ni usuario):
+Para ver cómo quedan los mails (código de 2FA, verificación de cuenta, recuperar contraseña) sin configurar SMTP hay un overlay opcional, [`docker-compose.mail.yml`](docker-compose.mail.yml). Suma [Mailpit](https://mailpit.axllent.org/) (`axllent/mailpit:v1.34.0`) y apunta la API a él (`mailpit:1025`, sin TLS ni usuario).
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.demo.yml -f docker-compose.mail.yml --env-file .env up -d --build
 ```
 
-Los mails se leen en <http://127.0.0.1:8025> (solo en loopback). Con este overlay los códigos **ya no** van al log: llegan al buzón. Es solo para desarrollo; sin `-f docker-compose.mail.yml` todo queda como antes.
+Los mails se leen en <http://127.0.0.1:8025> (solo en loopback). Con este overlay los códigos **ya no** van al log, llegan al buzón. Es solo para desarrollo.
 
 #### Qué funciona sin tocar nada
 
@@ -261,28 +261,25 @@ Los mails se leen en <http://127.0.0.1:8025> (solo en loopback). Con este overla
 
 Después de editar `.env`, volver a ejecutar `./start-demo.sh`.
 
-Lo que funciona y lo que no sin configurar se probó el 5 de diciembre de 2026 en un clon nuevo del repositorio. El envío de correo, el ingreso con Google y el pago **no** se probaron ahí con credenciales; de Google se comprobó que la API pide ese URI de redireccionamiento.
+Las dos tablas de arriba las probé en un clon nuevo del repositorio. El envío de correo, el login con Google y el pago **no** los probé ahí con credenciales.
 
 #### Sobre las imágenes de MinIO
 
-La demo usa `bitnamilegacy/minio` y `bitnamilegacy/minio-client` porque las oficiales (`minio/minio` y `minio/mc`) ya no se descargan de Docker Hub. Son imágenes archivadas, sin actualizaciones: sirven para la demo local, **no para producción**. [`docker-compose.server.yml`](docker-compose.server.yml) apunta a las mismas para no quedar con una referencia rota, pero ese despliegue no se probó con ellas.
+La demo usa `bitnamilegacy/minio` y `bitnamilegacy/minio-client` porque las oficiales (`minio/minio` y `minio/mc`) ya no se descargan de Docker Hub. Son imágenes archivadas y sin actualizaciones, así que sirven para la demo local y **no para producción**. [`docker-compose.server.yml`](docker-compose.server.yml) apunta a las mismas para no dejar una referencia rota, pero ese despliegue no lo probé con ellas.
 
 ![Salida de docker ps con los once contenedores del stack, su estado y sus puertos](docs/media/docker-compose-ps.png)
 
 ## Limitaciones conocidas
 
-- Swagger UI queda en blanco a través de Nginx: la regla de caché para `.js` y `.css` le gana a `location /swagger-ui` ([`FE/nginx.server.conf`](FE/nginx.server.conf)). El contrato en `/v3/api-docs` sí responde.
-- No hay integración continua que compile o ejecute tests; el único [workflow](.github/workflows/project-automation.yml) automatiza issues y pull requests.
-- El despliegue del equipo usó HTTP ([`docker-compose.server.yml`](docker-compose.server.yml)); HTTPS quedó pendiente.
+- No hay integración continua que compile o corra los tests. El único [workflow](.github/workflows/project-automation.yml) automatiza issues y pull requests.
+- El despliegue del equipo usó HTTP ([`docker-compose.server.yml`](docker-compose.server.yml)). HTTPS quedó pendiente.
 - La API admite login con GitHub ([`application.yml`](BE/src/main/resources/application.yml)), pero la [pantalla de ingreso](FE/src/app/features/auth/login/login.component.ts) solo ofrece Google.
 
 ## Mi rol
 
-Trabajé sobre todo en backend e infraestructura: la observabilidad completa (Prometheus, Grafana, Tempo y cAdvisor), las sesiones y la autenticación (IP de confianza, verificación por correo), los pagos con Mercado Pago y el despliegue en el servidor del equipo.
+Trabajé sobre todo en backend e infraestructura. Hice la observabilidad (Prometheus, Grafana, Tempo y cAdvisor), las sesiones y la autenticación (IP de confianza, verificación por correo), los pagos con Mercado Pago y el despliegue en el servidor del equipo.
 
-**228 commits** en el repositorio del equipo al cierre de la entrega (**27 de junio de 2026**), **190** sin contar merges, medidos con `git shortlog -sne` sobre dos identidades de Git. Sin merges es la cifra más alta del equipo (la siguiente es 184).
-
-| Área (según los commits a mi nombre) | Ejemplo en el código |
+| Área | Ejemplo en el código |
 |---|---|
 | Trazas distribuidas | [`tempo.yaml`](infra/monitoring/tempo.yaml) y la configuración OTLP de [`application.yml`](BE/src/main/resources/application.yml) |
 | Métricas y presencia (activo, ausente, en partida) | [`CodemonMetrics`](BE/src/main/java/ar/edu/utn/frc/tup/piii/shared/metrics/CodemonMetrics.java), [`PresenceWsController`](BE/src/main/java/ar/edu/utn/frc/tup/piii/friends/controller/PresenceWsController.java) |
@@ -304,6 +301,7 @@ Trabajé sobre todo en backend e infraestructura: la observabilidad completa (Pr
 | Actuator estaba publicado entero | Solo `/actuator/health` sale por Nginx: [`FE/nginx.conf`](FE/nginx.conf) |
 | El login social pasaba los tokens por la URL | Código de un solo uso canjeado por POST: [`OAuthCodeService`](BE/src/main/java/ar/edu/utn/frc/tup/piii/auth/service/OAuthCodeService.java) |
 | Dos confirmaciones de un mismo pago podían pisarse | Cambio de estado condicional e id de pago único: [`MpPaymentServiceImpl`](BE/src/main/java/ar/edu/utn/frc/tup/piii/shop/service/MpPaymentServiceImpl.java) |
+| Swagger UI quedaba en blanco a través de Nginx | `location ^~ /swagger-ui`, para que no la capture la regla de caché de `.js` y `.css`: [`FE/nginx.conf`](FE/nginx.conf) |
 | Faltaba un texto traducido en el tablero | [`es.json`](FE/public/i18n/es.json) y [`en.json`](FE/public/i18n/en.json) |
 | Dos paneles de Grafana se leían mal | [`codemon-sistema.json`](infra/monitoring/grafana/provisioning/dashboards/codemon-sistema.json) |
 
@@ -320,9 +318,16 @@ Trabajé sobre todo en backend e infraestructura: la observabilidad completa (Pr
 
 ## Equipo y créditos
 
-Trabajo práctico integrador desarrollado en equipo.
+Equipo del trabajo práctico de Programación III, UTN FRC 2026.
 
-<!-- TODO Facundo: nombres con su permiso -->
+| Integrante | GitHub |
+|---|---|
+| Facundo Soria | [@facundosoria](https://github.com/facundosoria) |
+| Rafael Castro | [@Rafacastro421272](https://github.com/Rafacastro421272) |
+| Gonzalo Fernández | [@421498-1w1-Fernandez-Gonzalo](https://github.com/421498-1w1-Fernandez-Gonzalo) |
+| Joaquin Zambrano | [@zamjoaco](https://github.com/zamjoaco) |
+| Franco Brizzio | [@Brf93](https://github.com/Brf93) |
+| Nicolás Castelli | [@412432-Castelli-Nicolas-Francisco](https://github.com/412432-Castelli-Nicolas-Francisco) |
 
 Datos e imágenes de las cartas: [pokemontcg.io](https://pokemontcg.io), set XY1.
 

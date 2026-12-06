@@ -15,14 +15,14 @@ Código: [`auth`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/auth), [`shared/se
 - [`JwtAuthenticationFilter`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/shared/security/JwtAuthenticationFilter.java) valida la firma, consulta la lista negra en Redis y carga el usuario.
 - `POST /api/auth/refresh` emite un access nuevo y actualiza el `jti` asociado; el refresh token no rota.
 - `POST /api/auth/logout` revoca el refresh y pone el `jti` del access en la lista negra por el tiempo que le quede.
-- En el front, [`jwtInterceptor`](../FE/src/app/features/auth/shared/jwt.interceptor.ts) agrega el encabezado, ante un 401 intenta un refresh y reintenta una sola vez; además hay un refresh anticipado antes del vencimiento.
+- En el front, [`jwtInterceptor`](../FE/src/app/features/auth/shared/jwt.interceptor.ts) agrega el encabezado. Ante un 401 intenta un refresh y reintenta una sola vez. También hay un refresh anticipado, antes del vencimiento.
 - Las contraseñas se guardan con BCrypt (costo 10).
 
 ## Una sola sesión activa
 
-Un login con contraseña (con o sin segundo factor) desplaza las sesiones anteriores del usuario: [`AuthService.displaceExistingSessions`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/auth/service/AuthService.java) revoca sus refresh tokens con el motivo `DISPLACED` y manda los `jti` a la lista negra con ese mismo motivo.
+Un login con contraseña (con o sin segundo factor) desplaza las sesiones anteriores del usuario. [`AuthService.displaceExistingSessions`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/auth/service/AuthService.java) revoca sus refresh tokens con el motivo `DISPLACED` y manda los `jti` a la lista negra con ese mismo motivo.
 
-El dispositivo desplazado se entera en el siguiente request: el filtro responde `401` con `error: SESSION_DISPLACED`, y el interceptor llama a `forceLogout('session_displaced')` en vez de intentar un refresh. Dentro del mismo navegador, abrir una pestaña nueva desplaza a las otras mediante el evento `storage`; recargar una pestaña no.
+El dispositivo desplazado se entera en el siguiente request. El filtro responde `401` con `error: SESSION_DISPLACED`, y el interceptor llama a `forceLogout('session_displaced')` en vez de intentar un refresh. En el mismo navegador, abrir una pestaña nueva desplaza a las otras con el evento `storage`. Recargar una pestaña no desplaza a ninguna.
 
 El login con Google o GitHub todavía **no** desplaza sesiones anteriores.
 
@@ -30,10 +30,10 @@ El login con Google o GitHub todavía **no** desplaza sesiones anteriores.
 
 - Tabla `trusted_ips` (migración V42). Cada IP vale **7 días**, y el plazo se renueva en cada ingreso desde ella.
 - La IP del registro queda como confiable.
-- La IP del cliente la fija el Nginx propio, que reemplaza `X-Forwarded-For` con la dirección que él ve; la API la toma de la conexión resuelta por Tomcat ([`ClientIp`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/shared/net/ClientIp.java)). Si se pone otro proxy delante, hay que configurar Nginx para que confíe en él.
+- La IP del cliente la fija el Nginx del stack, que reemplaza `X-Forwarded-For` con la dirección que él ve. La API la toma de la conexión resuelta por Tomcat ([`ClientIp`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/shared/net/ClientIp.java)). Si se pone otro proxy delante, hay que configurar Nginx para que confíe en él.
 - Al ingresar con contraseña, se pide segundo factor si el usuario activó el 2FA **o** si la IP no está vigente en la lista.
 - El perfil `e2e` pone `codemon.auth.skip-untrusted-ip-2fa` en `true` para las pruebas automatizadas; el valor por defecto es `false`.
-- En el modo demo ([`docker-compose.demo.yml`](../docker-compose.demo.yml)) y solo si `EMAIL_USERNAME` está vacío, los códigos de verificación y 2FA se escriben en el log de la API en lugar de enviarse ([cómo entrar](../README.md#cómo-entrar-sin-correo)). El valor por defecto es `false`.
+- En el modo demo ([`docker-compose.demo.yml`](../docker-compose.demo.yml)) y solo si `EMAIL_USERNAME` está vacío, los códigos de verificación y 2FA se escriben en el log de la API en lugar de enviarse ([cómo entrar](../README.md#cómo-entrar-sin-correo)). Por defecto esa opción está en `false`.
 - Cada ingreso se registra en `login_events` con IP, método, `User-Agent` y `Accept-Language`.
 
 ## Login con 2FA, IP de confianza y desplazamiento
@@ -86,14 +86,14 @@ sequenceDiagram
 - El cliente recibe un token de desafío (UUID) del que el servidor solo guarda el SHA-256.
 - Vence a los **5 minutos** y se usa una vez. Hay un desafío por usuario: uno nuevo borra el anterior.
 - A los **5 intentos** fallidos el desafío queda bloqueado **15 minutos**. Los intentos se persisten aunque la verificación lance excepción (`noRollbackFor`).
-- No hay un botón de reenvío para este código: se vuelve a iniciar sesión.
+- No hay botón de reenvío para este código. Hay que volver a iniciar sesión.
 - El 2FA permanente se activa desde la configuración (`POST /api/users/me/2fa`).
 
-El correo sale con `JavaMailSender` por SMTP con STARTTLS (Gmail en el despliegue), en un método `@Async`; si el envío falla, queda en el log.
+El correo sale con `JavaMailSender` por SMTP con STARTTLS (Gmail en el despliegue), en un método `@Async`. Si el envío falla, queda en el log.
 
 ![Mail del código de acceso](media/mail-2fa.png)
 
-Los tres mails de código (2FA, verificación de cuenta y recuperar contraseña) los arma [`EmailService`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/auth/service/EmailService.java) como multipart: HTML con tablas y estilos en línea (se ve bien en Gmail, sin CSS externo ni JS) a partir de [`mail/codigo.html`](../BE/src/main/resources/mail/codigo.html), más una alternativa de texto plano. Están en español; no se guarda el idioma del usuario, así que no hay versión en inglés. El vencimiento que dice el mail sale de las constantes de cada servicio (5 minutos el 2FA, 30 la verificación y la recuperación) y los datos se escapan antes de entrar al HTML.
+Los tres mails de código (2FA, verificación de cuenta y recuperar contraseña) los arma [`EmailService`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/auth/service/EmailService.java) como multipart. La parte HTML sale de [`mail/codigo.html`](../BE/src/main/resources/mail/codigo.html), con tablas y estilos en línea (sin CSS externo ni JS, para que se vea bien en Gmail), y va con una alternativa de texto plano. Están en español. No se guarda el idioma del usuario, así que no hay versión en inglés. El vencimiento que dice el mail sale de las constantes de cada servicio (5 minutos el 2FA, 30 la verificación y la recuperación). Los datos se escapan antes de entrar al HTML.
 
 ### Ver los mails en desarrollo
 
@@ -103,7 +103,7 @@ Los tres mails de código (2FA, verificación de cuenta y recuperar contraseña)
 docker compose -f docker-compose.yml -f docker-compose.demo.yml -f docker-compose.mail.yml --env-file .env up -d --build
 ```
 
-Recorrido completo capturado con este buzón:
+Este GIF muestra el recorrido con ese buzón.
 
 ![Login con 2FA: usuario y contraseña, pantalla del código, el mail en Mailpit y entrada al juego](media/login-2fa.gif)
 
@@ -116,11 +116,11 @@ Recorrido completo capturado con este buzón:
 
 ## Límite de peticiones
 
-[`RateLimitInterceptor`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/shared/ratelimit/RateLimitInterceptor.java) cuenta por IP en Redis: login, 10 por minuto; registro, 5 por minuto. El chat de partida y los mensajes directos tienen su propio límite de uno por segundo.
+[`RateLimitInterceptor`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/shared/ratelimit/RateLimitInterceptor.java) cuenta por IP en Redis. El login admite 10 por minuto y el registro, 5 por minuto. El chat de partida y los mensajes directos tienen su propio límite de uno por segundo.
 
 ## OAuth2: Google y GitHub
 
-La API tiene configurados los dos proveedores. El front muestra hoy el botón de **Google**, y los archivos de Compose no pasan credenciales de GitHub.
+La API tiene configurados los dos proveedores. El front hoy solo muestra el botón de **Google**, y los archivos de Compose no pasan credenciales de GitHub.
 
 ```mermaid
 sequenceDiagram
@@ -148,7 +148,7 @@ sequenceDiagram
     F->>A: GET /api/users/me
 ```
 
-Los tokens no viajan en la URL: el callback lleva un código de un solo uso y 60 segundos de vida ([`OAuthCodeService`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/auth/service/OAuthCodeService.java)), del que Redis guarda solo el hash como clave.
+Los tokens no viajan en la URL. El callback lleva un código de un solo uso que dura 60 segundos ([`OAuthCodeService`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/auth/service/OAuthCodeService.java)), y Redis guarda solo su hash como clave.
 
 [`OAuth2UserService`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/auth/service/OAuth2UserService.java):
 
@@ -171,7 +171,7 @@ proxy_set_header X-Forwarded-Host $http_host;
 proxy_set_header X-Forwarded-Port $forwarded_port;
 ```
 
-Si el `Host` no trae puerto, Nginx no envía el encabezado y Spring usa el del esquema, así el despliegue en el puerto 80 sigue igual.
+Si el `Host` no trae puerto, Nginx no envía el encabezado y Spring usa el del esquema, así que el despliegue en el puerto 80 sigue igual.
 
 ## WebSocket
 
