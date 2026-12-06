@@ -318,9 +318,16 @@ Trabajé sobre todo en backend e infraestructura: la observabilidad completa (Pr
 
 ## Equipo y créditos
 
-Trabajo práctico integrador desarrollado en equipo.
+Equipo del trabajo práctico de Programación III, UTN FRC 2026.
 
-<!-- TODO Facundo: nombres con su permiso -->
+| Integrante | GitHub |
+|---|---|
+| Facundo Soria | [@facundosoria](https://github.com/facundosoria) |
+| Rafael Castro | [@Rafacastro421272](https://github.com/Rafacastro421272) |
+| Gonzalo Fernández | [@421498-1w1-Fernandez-Gonzalo](https://github.com/421498-1w1-Fernandez-Gonzalo) |
+| Joaquin Zambrano | [@zamjoaco](https://github.com/zamjoaco) |
+| Franco Brizzio | [@Brf93](https://github.com/Brf93) |
+| Nicolás Castelli | [@412432-Castelli-Nicolas-Francisco](https://github.com/412432-Castelli-Nicolas-Francisco) |
 
 Datos e imágenes de las cartas: [pokemontcg.io](https://pokemontcg.io), set XY1.
 
