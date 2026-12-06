@@ -21,7 +21,7 @@ import java.time.LocalDateTime;
 @RequiredArgsConstructor
 public class PasswordResetService {
 
-    private static final int CODE_EXPIRY_MINUTES = 30;
+    public static final int CODE_EXPIRY_MINUTES = 30;
     private static final int MAX_ATTEMPTS = 5;
     private static final int BLOCK_MINUTES = 15;
     private static final int RESEND_COOLDOWN_SECONDS = 60;

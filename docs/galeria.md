@@ -12,6 +12,12 @@ Se escriben las credenciales y se entra al inicio del juego.
 
 ![Formulario de ingreso, mensaje de acceso concedido e inicio del juego](media/login.gif)
 
+### Ingreso con 2FA por correo
+
+Desde una IP nueva: usuario y contraseña, pantalla del código, el mail abierto en Mailpit con el código y el ingreso al juego. Cuenta de prueba con correo inventado.
+
+![Login con 2FA: pantalla del código, el mail en Mailpit y entrada al juego](media/login-2fa.gif)
+
 ## Modos de juego
 
 ### Selector de modo
