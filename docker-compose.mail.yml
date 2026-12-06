@@ -1,0 +1,48 @@
+# ═══════════════════════════════════════════════════════════════════
+# Overlay OPCIONAL para DESARROLLO: buzón de prueba (Mailpit)
+#
+# Ver los mails de Codemon (código de 2FA, verificación de cuenta,
+# recuperar contraseña) sin una cuenta de correo real.
+#
+# Uso: se suma a los archivos del stack, por ejemplo con el modo demo:
+#   docker compose \
+#     -f docker-compose.yml \
+#     -f docker-compose.demo.yml \
+#     -f docker-compose.mail.yml \
+#     --env-file .env \
+#     up -d --build
+#
+# Los mails se leen en http://127.0.0.1:8025 (solo en loopback).
+# Nada sale de tu máquina: Mailpit atrapa todo lo que le manda la API.
+# ═══════════════════════════════════════════════════════════════════
+
+services:
+
+  api:
+    environment:
+      EMAIL_SMTP_HOST: mailpit
+      EMAIL_SMTP_PORT: "1025"
+      # Mailpit no pide usuario, ni TLS: se apagan auth y STARTTLS de Spring Mail
+      # (application.yml los activa para el SMTP real).
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "false"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "false"
+      # Con remitente vacío el modo demo escribiría el código en el log en vez de mandar el mail.
+      EMAIL_USERNAME: noreply@codemon.local
+      EMAIL_PASSWORD: ""
+    depends_on:
+      mailpit:
+        condition: service_healthy
+
+  mailpit:
+    image: axllent/mailpit:v1.34.0
+    container_name: codemon_mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"   # interfaz web
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - codemon_net

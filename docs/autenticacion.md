@@ -91,6 +91,22 @@ sequenceDiagram
 
 El correo sale con `JavaMailSender` por SMTP con STARTTLS (Gmail en el despliegue), en un método `@Async`; si el envío falla, queda en el log.
 
+![Mail del código de acceso](media/mail-2fa.png)
+
+Los tres mails de código (2FA, verificación de cuenta y recuperar contraseña) los arma [`EmailService`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/auth/service/EmailService.java) como multipart: HTML con tablas y estilos en línea (se ve bien en Gmail, sin CSS externo ni JS) a partir de [`mail/codigo.html`](../BE/src/main/resources/mail/codigo.html), más una alternativa de texto plano. Están en español; no se guarda el idioma del usuario, así que no hay versión en inglés. El vencimiento que dice el mail sale de las constantes de cada servicio (5 minutos el 2FA, 30 la verificación y la recuperación) y los datos se escapan antes de entrar al HTML.
+
+### Ver los mails en desarrollo
+
+[`docker-compose.mail.yml`](../docker-compose.mail.yml) levanta Mailpit (`axllent/mailpit:v1.34.0`) y reconfigura la API: `EMAIL_SMTP_HOST=mailpit`, puerto `1025`, y `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH` y `..._STARTTLS_ENABLE` en `false` (el `application.yml` los activa para el SMTP real). `EMAIL_USERNAME` pasa a ser `noreply@codemon.local` para que el modo demo no escriba el código en el log. La interfaz está en `http://127.0.0.1:8025`.
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.demo.yml -f docker-compose.mail.yml --env-file .env up -d --build
+```
+
+Recorrido completo capturado con este buzón:
+
+![Login con 2FA: usuario y contraseña, pantalla del código, el mail en Mailpit y entrada al juego](media/login-2fa.gif)
+
 ## Verificación de cuenta y recuperación de contraseña
 
 - Al registrarse llega un código de 6 dígitos que vence a los **30 minutos**; 5 intentos fallidos bloquean 15 minutos.

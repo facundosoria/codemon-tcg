@@ -24,7 +24,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class TwoFactorService {
 
-    private static final int CODE_EXPIRY_MINUTES = 5;
+    public static final int CODE_EXPIRY_MINUTES = 5;
     private static final int MAX_ATTEMPTS = 5;
     private static final int BLOCK_MINUTES = 15;
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();

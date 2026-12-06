@@ -101,6 +101,11 @@ Usuario y contraseña o Google; desde una IP nueva se pide además un código po
 
 ![Ingreso con usuario y contraseña: acceso concedido y entrada al inicio del juego](docs/media/login.gif)
 
+Desde una IP nueva el login pide un código de 6 dígitos que llega por correo: recorrido completo, con el mail abierto en un buzón de prueba (Mailpit).
+
+![Login con 2FA: usuario y contraseña, pantalla del código, el mail en Mailpit y entrada al juego](docs/media/login-2fa.gif)
+
+<img src="docs/media/mail-2fa.png" alt="Mail del código de acceso: diseño oscuro con dorado, el código de 6 dígitos en grande y su vencimiento de 5 minutos" width="480">
 <img src="docs/media/2fa-codigo.png" alt="Pantalla de autenticación de dos factores con los casilleros del código de 6 dígitos y su tiempo de vencimiento" width="480">
 
 ## Arquitectura
@@ -172,7 +177,7 @@ La interfaz de Swagger hoy no carga a través de Nginx (ver [Limitaciones conoci
 
 ## Calidad
 
-Suite completa del backend, ejecutada el **5 de diciembre de 2026**: **2599 tests, 0 fallos**.
+Suite completa del backend, ejecutada el **6 de diciembre de 2026**: **2600 tests, 0 fallos**.
 
 | Cobertura del backend (JaCoCo) | |
 |---|---|
@@ -224,6 +229,16 @@ docker compose -f docker-compose.yml -f docker-compose.demo.yml --env-file .env 
 | De prueba: `master` / `master1234` | Al entrar desde una IP nueva pide el 2FA: el código está en el log | Las 146 cartas y 9.999.999 monedas; sin mazos |
 
 El código solo se escribe en el log si lo habilita [`docker-compose.demo.yml`](docker-compose.demo.yml) **y** `EMAIL_USERNAME` está vacío ([`EmailService`](BE/src/main/java/ar/edu/utn/frc/tup/piii/auth/service/EmailService.java)). La demo es para uso local: `master` tiene una contraseña pública.
+
+#### Ver los mails sin una cuenta de correo
+
+Para ver cómo quedan los mails (código de 2FA, verificación de cuenta, recuperar contraseña) sin configurar SMTP, el overlay opcional [`docker-compose.mail.yml`](docker-compose.mail.yml) suma [Mailpit](https://mailpit.axllent.org/) (`axllent/mailpit:v1.34.0`) y apunta la API a él (`mailpit:1025`, sin TLS ni usuario):
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.demo.yml -f docker-compose.mail.yml --env-file .env up -d --build
+```
+
+Los mails se leen en <http://127.0.0.1:8025> (solo en loopback). Con este overlay los códigos **ya no** van al log: llegan al buzón. Es solo para desarrollo; sin `-f docker-compose.mail.yml` todo queda como antes.
 
 #### Qué funciona sin tocar nada
 

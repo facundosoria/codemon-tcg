@@ -3,17 +3,28 @@ package ar.edu.utn.frc.tup.piii.auth.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.mail.MailException;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import org.springframework.web.util.HtmlUtils;
+
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.MimeMessage;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class EmailService {
+
+    private static final String NL = System.lineSeparator();
+    private static final String PLANTILLA = "mail/codigo.html";
 
     private final JavaMailSender mailSender;
 
@@ -24,47 +35,31 @@ public class EmailService {
     @Value("${codemon.mail.log-codes-without-smtp:false}")
     private boolean logCodesWithoutSmtp;
 
+    private String plantilla;
+
     @Async
     public void send2FACode(String toEmail, String code) {
         if (loggedInsteadOfSent("2FA", toEmail, code)) {
             return;
         }
-        try {
-            SimpleMailMessage message = new SimpleMailMessage();
-            message.setFrom(fromAddress);
-            message.setTo(toEmail);
-            message.setSubject("Your Codemon login code");
-            message.setText(
-                    "Codemon TCG — Two-Factor Authentication\n\n" +
-                    "Your login code is: " + code + "\n\n" +
-                    "This code expires in 5 minutes and can only be used once.\n" +
-                    "If you did not attempt to log in, please change your password immediately."
-            );
-            mailSender.send(message);
-            log.info("2FA email sent to {}", toEmail);
-        } catch (MailException e) {
-            log.error("Failed to send 2FA email to {}: {}", toEmail, e.getMessage());
-        }
+        enviar("2FA", toEmail, "Tu código de acceso a Codemon",
+                "Código de acceso",
+                "Hola,",
+                "Alguien está iniciando sesión en tu cuenta desde un lugar nuevo. "
+                        + "Para confirmar que sos vos, ingresá este código:",
+                code, TwoFactorService.CODE_EXPIRY_MINUTES,
+                "Si no fuiste vos, ignorá este mail y cambiá tu contraseña.");
     }
 
     @Async
     public void sendPasswordResetCode(String toEmail, String username, String code) {
-        try {
-            SimpleMailMessage message = new SimpleMailMessage();
-            message.setFrom(fromAddress);
-            message.setTo(toEmail);
-            message.setSubject("Codemon — Password Reset Code");
-            message.setText(
-                    "Hi " + username + ",\n\n" +
-                    "Your password reset code is: " + code + "\n\n" +
-                    "This code expires in 30 minutes.\n" +
-                    "If you did not request this, please ignore this email."
-            );
-            mailSender.send(message);
-            log.info("Password reset email sent to {}", toEmail);
-        } catch (MailException e) {
-            log.error("Failed to send password reset email to {}: {}", toEmail, e.getMessage());
-        }
+        enviar("recuperar contraseña", toEmail, "Codemon: recuperá tu contraseña",
+                "Recuperar contraseña",
+                "Hola " + username + ",",
+                "Recibimos un pedido para restablecer la contraseña de tu cuenta. "
+                        + "Ingresá este código para elegir una nueva:",
+                code, PasswordResetService.CODE_EXPIRY_MINUTES,
+                "Si no fuiste vos, ignorá este mail: tu contraseña no cambia.");
     }
 
     @Async
@@ -72,22 +67,58 @@ public class EmailService {
         if (loggedInsteadOfSent("verificación", toEmail, code)) {
             return;
         }
+        enviar("verificación", toEmail, "Verificá tu cuenta de Codemon",
+                "Verificá tu cuenta",
+                "¡Bienvenido a Codemon!",
+                "Para activar tu cuenta, ingresá este código de verificación:",
+                code, EmailVerificationService.CODE_EXPIRY_MINUTES,
+                "Si no creaste una cuenta, ignorá este mail.");
+    }
+
+    /** Arma y envía un mail multipart (texto + HTML). Un fallo de envío se registra y no se propaga. */
+    private void enviar(String kind, String toEmail, String asunto, String titulo, String saludo,
+                        String intro, String code, int minutos, String aviso) {
         try {
-            SimpleMailMessage message = new SimpleMailMessage();
-            message.setFrom(fromAddress);
-            message.setTo(toEmail);
-            message.setSubject("Your Codemon verification code");
-            message.setText(
-                    "Welcome to Codemon TCG!\n\n" +
-                    "Your verification code is: " + code + "\n\n" +
-                    "This code expires in 30 minutes.\n" +
-                    "If you did not create an account, please ignore this email."
-            );
+            String vigencia = "Este código vence en " + minutos + " minutos y solo se puede usar una vez.";
+            String texto = "Codemon: " + titulo + NL + NL + saludo + NL + NL + intro + NL + NL
+                    + "    " + code + NL + NL + vigencia + NL + aviso + NL;
+            String html = cargarPlantilla()
+                    .replace("{{preheader}}", esc("Tu código es " + code + ". Vence en " + minutos + " minutos."))
+                    .replace("{{titulo}}", esc(titulo))
+                    .replace("{{saludo}}", esc(saludo))
+                    .replace("{{intro}}", esc(intro))
+                    .replace("{{codigo}}", esc(code))
+                    .replace("{{vigencia}}", esc(vigencia))
+                    .replace("{{aviso}}", esc(aviso))
+                    .replace("{{pie}}", "Codemon TCG · Este es un mensaje automático, no lo respondas.");
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, StandardCharsets.UTF_8.name());
+            if (StringUtils.hasText(fromAddress)) {
+                helper.setFrom(fromAddress);
+            }
+            helper.setTo(toEmail);
+            helper.setSubject(asunto);
+            helper.setText(texto, html);
             mailSender.send(message);
-            log.info("Verification email sent to {}", toEmail);
-        } catch (MailException e) {
-            log.error("Failed to send verification email to {}: {}", toEmail, e.getMessage());
+            log.info("Email de {} enviado a {}", kind, toEmail);
+        } catch (MailException | MessagingException e) {
+            log.error("No se pudo enviar el email de {} a {}: {}", kind, toEmail, e.getMessage());
         }
+    }
+
+    private static String esc(String valor) {
+        return HtmlUtils.htmlEscape(valor);
+    }
+
+    private String cargarPlantilla() {
+        if (plantilla == null) {
+            try (var in = new ClassPathResource(PLANTILLA).getInputStream()) {
+                plantilla = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            } catch (IOException e) {
+                throw new UncheckedIOException("No se pudo leer la plantilla " + PLANTILLA, e);
+            }
+        }
+        return plantilla;
     }
 
     /** Escribe el código en el log solo si el modo demo lo habilita y no hay usuario SMTP. */
