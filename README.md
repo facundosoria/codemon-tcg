@@ -48,6 +48,10 @@ Juego de cartas coleccionables online, con partidas en tiempo real y todas las r
 | Tienda | Sobres comprados con la moneda del juego; monedas con Mercado Pago (sandbox) | [Tienda y pagos](docs/pagos.md) |
 | Cuentas | Verificación por correo, 2FA ante una IP nueva, sesión única y login con Google | [Autenticación](docs/autenticacion.md) |
 | Social | Amigos, presencia en vivo y mensajes directos | [Tiempo real](docs/juego-y-bots.md#tiempo-real) |
+| Bots con personalidad | En cada partida contra el bot se sortea una de siete personalidades, que chatea mientras juega | [Personalidades y chat](docs/juego-y-bots.md#personalidades-y-chat) |
+| Perfil | Liga, estadísticas e historial de partidas | [`profile`](FE/src/app/features/profile) |
+| Idiomas | Español e inglés, se cambia desde los ajustes | [`es.json`](FE/public/i18n/es.json), [`en.json`](FE/public/i18n/en.json) |
+| Sonido | Música y efectos, con volumen regulable | [`audio.service.ts`](FE/src/app/shared/services/audio.service.ts) |
 
 ## El juego en imágenes
 
