@@ -181,13 +181,13 @@ Con el stack levantado, Swagger UI se abre en <http://localhost:8088/swagger-ui/
 
 ## Calidad
 
-El backend tiene **2603 tests, 0 fallos** en la última corrida de la suite (**6 de diciembre de 2026**).
+El backend tiene **2610 tests, 0 fallos** en la última corrida de la suite (**6 de diciembre de 2026**).
 
 | Cobertura del backend (JaCoCo) | |
 |---|---|
 | Líneas | 96,5 % |
 | Instrucciones | 96,2 % |
-| Ramas | 86,8 % |
+| Ramas | 86,7 % |
 
 La medición excluye DTO, entidades, configuración, seeds, métricas, jobs, excepciones y el handler de OAuth2 ([`pom.xml`](BE/pom.xml)).
 
