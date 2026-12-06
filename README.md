@@ -278,7 +278,7 @@ La demo usa `bitnamilegacy/minio` y `bitnamilegacy/minio-client` porque las ofic
 
 ## Mi rol
 
-Trabajé sobre todo en backend e infraestructura: la observabilidad completa (Prometheus, Grafana, Tempo y cAdvisor), las sesiones y la autenticación (IP de confianza, verificación por correo), los pagos con Mercado Pago y el despliegue en el servidor del equipo. También escribí tests unitarios y E2E.
+Trabajé sobre todo en backend e infraestructura: la observabilidad completa (Prometheus, Grafana, Tempo y cAdvisor), las sesiones y la autenticación (IP de confianza, verificación por correo), los pagos con Mercado Pago y el despliegue en el servidor del equipo.
 
 **228 commits** en el repositorio del equipo al cierre de la entrega (**27 de junio de 2026**), **190** sin contar merges, medidos con `git shortlog -sne` sobre dos identidades de Git. Sin merges es la cifra más alta del equipo (la siguiente es 184).
 
