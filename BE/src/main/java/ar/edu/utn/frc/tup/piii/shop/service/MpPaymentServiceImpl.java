@@ -35,6 +35,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -150,12 +151,7 @@ public class MpPaymentServiceImpl implements MpPaymentService {
         }
 
         try {
-            MPRequestOptions options = MPRequestOptions.builder()
-                    .accessToken(accessToken)
-                    .build();
-
-            PaymentClient paymentClient = new PaymentClient();
-            Payment payment = paymentClient.get(mpPaymentId, options);
+            Payment payment = fetchPayment(mpPaymentId);
 
             if (payment == null) {
                 log.warn("Webhook received for unknown MP payment id={}", mpPaymentId);
@@ -183,24 +179,23 @@ public class MpPaymentServiceImpl implements MpPaymentService {
                 return;
             }
 
-            if (STATUS_APPROVED.equals(record.getStatus())) {
+            boolean approved = MP_STATUS_APPROVED.equals(payment.getStatus());
+            int updated = mpPaymentRepository.updateIfNotApproved(record.getId(), mpPaymentId,
+                    approved ? STATUS_APPROVED : STATUS_REJECTED, LocalDateTime.now());
+
+            if (updated == 0) {
                 log.info("MP payment id={} already approved, skipping", mpPaymentId);
                 return;
             }
 
-            record.setMpPaymentId(mpPaymentId);
-
-            if (MP_STATUS_APPROVED.equals(payment.getStatus())) {
-                record.setStatus(STATUS_APPROVED);
-                mpPaymentRepository.save(record);
+            if (approved) {
+                // Misma transacción que el cambio de estado: si la acreditación falla, se revierten juntos.
                 shopService.addMpCoins(record.getUserId(), record.getCoinsAmount(), record.getId());
                 metrics.recordCoinsPurchased(record.getCoinsAmount());
                 metrics.recordRevenueArs(record.getPriceArs().doubleValue());
                 log.info("MP payment approved: user={} coins={} paymentId={}",
                         record.getUserId(), record.getCoinsAmount(), mpPaymentId);
             } else {
-                record.setStatus(STATUS_REJECTED);
-                mpPaymentRepository.save(record);
                 log.info("MP payment not approved: status={} paymentId={}",
                         payment.getStatus(), mpPaymentId);
             }
@@ -215,6 +210,14 @@ public class MpPaymentServiceImpl implements MpPaymentService {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                     "Webhook processing failed: " + e.getMessage());
         }
+    }
+
+    /** Consulta el estado real del pago en Mercado Pago. */
+    protected Payment fetchPayment(Long mpPaymentId) throws MPException, MPApiException {
+        MPRequestOptions options = MPRequestOptions.builder()
+                .accessToken(accessToken)
+                .build();
+        return new PaymentClient().get(mpPaymentId, options);
     }
 
     @Override

@@ -39,11 +39,11 @@ sequenceDiagram
         A-->>F: 404 si todavía no hay pago
     end
     A->>MP: consulta el pago por id
-    alt approved y el registro no estaba APPROVED
-        A->>DB: estado APPROVED
-        A->>DB: suma el saldo y escribe wallet_transactions
+    alt approved
+        A->>DB: UPDATE a APPROVED solo si no lo estaba
+        A->>DB: si cambió la fila, suma el saldo y escribe wallet_transactions
     else otro estado
-        A->>DB: estado REJECTED
+        A->>DB: UPDATE a REJECTED solo si no estaba APPROVED
     end
     A-->>F: 200
     F->>A: pide el saldo nuevo
@@ -56,7 +56,7 @@ sequenceDiagram
 ### Decisiones
 
 - **Nunca se acredita por lo que diga el cliente o la notificación.** El sondeo, la confirmación por `payment_id` y el webhook terminan en `handleWebhook`, que le pregunta el estado a Mercado Pago.
-- **No repetir la acreditación:** si el registro ya está `APPROVED`, se sale sin sumar.
+- **No repetir la acreditación:** el paso a `APPROVED` es un `UPDATE` condicionado a que el registro no lo esté; solo quien modifica la fila acredita, en la misma transacción. Además `mp_payment_id` es único en la base (migración V61).
 - **Entorno local:** Mercado Pago no puede llamar a `localhost`, por eso el front sondea. La preferencia no define `notification_url`; el webhook depende de la configuración de la cuenta.
 - **Vuelta desde el checkout:** las `back_urls` apuntan a `/shop`, pero la tienda vive en `/launcher/shop`; hoy lo que acredita en local es el sondeo desde la pestaña original.
 - El webhook es público y responde 200 ante notificaciones que no entiende.

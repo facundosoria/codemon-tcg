@@ -45,7 +45,10 @@ public class SecurityConfig {
             "/swagger-ui/**",
             "/swagger-ui.html",
             "/v3/api-docs/**",
-            "/actuator/**",
+            // Nginx solo publica /actuator/health; prometheus lo lee Prometheus por la red interna.
+            "/actuator/health",
+            "/actuator/health/**",
+            "/actuator/prometheus",
             "/oauth2/**",
             "/login/oauth2/**",
             "/ws/**",

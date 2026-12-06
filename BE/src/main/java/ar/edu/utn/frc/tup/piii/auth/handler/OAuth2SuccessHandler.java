@@ -4,6 +4,8 @@ import ar.edu.utn.frc.tup.piii.auth.dto.AuthResponse;
 import ar.edu.utn.frc.tup.piii.auth.service.AuthService;
 import ar.edu.utn.frc.tup.piii.auth.service.CustomOAuth2User;
 import ar.edu.utn.frc.tup.piii.auth.service.LoginEventService;
+import ar.edu.utn.frc.tup.piii.auth.service.OAuthCodeService;
+import ar.edu.utn.frc.tup.piii.shared.net.ClientIp;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +25,7 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
 
     private final AuthService authService;
     private final LoginEventService loginEventService;
+    private final OAuthCodeService oAuthCodeService;
 
     @Value("${codemon.frontend-url}")
     private String frontendUrl;
@@ -32,7 +35,7 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
                                         HttpServletResponse response,
                                         Authentication authentication) throws IOException {
         CustomOAuth2User principal = (CustomOAuth2User) authentication.getPrincipal();
-        String clientIp      = extractClientIp(request);
+        String clientIp      = ClientIp.from(request);
         String userAgent     = extractUserAgent(request);
         String acceptLanguage = extractAcceptLanguage(request);
         String provider      = principal.getProvider();
@@ -42,21 +45,12 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
 
         String redirectUrl = UriComponentsBuilder
                 .fromUriString(frontendUrl + "/auth/callback")
-                .queryParam("token", tokens.accessToken())
-                .queryParam("refreshToken", tokens.refreshToken())
+                .queryParam("code", oAuthCodeService.createCode(tokens))
                 .build().toUriString();
 
         log.info("OAuth2 login success for user id={} provider={}, redirecting to callback",
                 principal.getUser().getId(), provider);
         response.sendRedirect(redirectUrl);
-    }
-
-    private String extractClientIp(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
-        }
-        return request.getRemoteAddr();
     }
 
     private String extractUserAgent(HttpServletRequest request) {

@@ -1,13 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { catchError, of, tap } from 'rxjs';
+import { Location } from '@angular/common';
+import { catchError, of, switchMap, tap } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
-import {
-  ACCESS_TOKEN_KEY,
-  AuthService,
-  LAUNCHER_ENTRY_KEY,
-  REFRESH_TOKEN_KEY,
-} from '../shared/auth.service';
+import { AuthService, LAUNCHER_ENTRY_KEY } from '../shared/auth.service';
 
 @Component({
   selector: 'app-oauth-callback',
@@ -23,12 +19,12 @@ import {
 export class OAuthCallbackComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly location = inject(Location);
   private readonly authService = inject(AuthService);
 
   ngOnInit(): void {
     const params = this.route.snapshot.queryParams;
-    const token = params['token'];
-    const refreshToken = params['refreshToken'];
+    const code = params['code'];
     const error = params['error'];
 
     if (error) {
@@ -36,23 +32,30 @@ export class OAuthCallbackComponent implements OnInit {
       return;
     }
 
-    if (!token || !refreshToken) {
+    if (!code) {
       this.router.navigate(['/auth/login']);
       return;
     }
 
-    localStorage.setItem(ACCESS_TOKEN_KEY, token);
-    localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+    // El código es de un solo uso: se saca de la barra de direcciones y del historial.
+    this.location.replaceState('/auth/callback');
 
     this.authService
-      .getMe()
+      .exchangeOAuthCode(code)
       .pipe(
-        tap(user => this.authService.setCurrentUser(user)),
-        catchError(() => of(null)),
+        switchMap(() =>
+          this.authService.getMe().pipe(
+            tap(user => this.authService.setCurrentUser(user)),
+            catchError(() => of(null)),
+          ),
+        ),
       )
-      .subscribe(() => {
-        sessionStorage.setItem(LAUNCHER_ENTRY_KEY, 'true');
-        void this.router.navigate(['/launcher/play']);
+      .subscribe({
+        next: () => {
+          sessionStorage.setItem(LAUNCHER_ENTRY_KEY, 'true');
+          void this.router.navigate(['/launcher/play'], { replaceUrl: true });
+        },
+        error: () => void this.router.navigate(['/auth/login'], { replaceUrl: true }),
       });
   }
 }

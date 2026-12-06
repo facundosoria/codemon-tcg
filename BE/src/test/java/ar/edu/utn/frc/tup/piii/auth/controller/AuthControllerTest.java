@@ -5,6 +5,7 @@ import ar.edu.utn.frc.tup.piii.auth.dto.LoginResponse;
 import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.auth.service.AuthService;
 import ar.edu.utn.frc.tup.piii.auth.service.EmailVerificationService;
+import ar.edu.utn.frc.tup.piii.auth.service.OAuthCodeService;
 import ar.edu.utn.frc.tup.piii.auth.service.PasswordResetService;
 import ar.edu.utn.frc.tup.piii.shared.ratelimit.RateLimitService;
 import ar.edu.utn.frc.tup.piii.shared.security.JwtAuthenticationFilter;
@@ -61,12 +62,48 @@ class AuthControllerTest {
     @MockBean
     private RateLimitService rateLimitService;
 
+    @MockBean
+    private OAuthCodeService oAuthCodeService;
+
     private static final AuthResponse FAKE_AUTH =
             new AuthResponse("access.token", "refresh-uuid", 900L);
 
     @BeforeEach
     void allowRateLimit() {
         when(rateLimitService.isAllowed(anyString(), anyString(), anyInt(), anyInt())).thenReturn(true);
+    }
+
+    // --- POST /api/auth/oauth2/exchange ---
+
+    @Test
+    void oauthExchange_validCode_returnsTokens() throws Exception {
+        when(oAuthCodeService.exchange("one-time")).thenReturn(FAKE_AUTH);
+
+        mockMvc.perform(post("/api/auth/oauth2/exchange")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"one-time\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").value("access.token"))
+                .andExpect(jsonPath("$.refreshToken").value("refresh-uuid"));
+    }
+
+    @Test
+    void oauthExchange_invalidCode_returns401() throws Exception {
+        when(oAuthCodeService.exchange("used"))
+                .thenThrow(new org.springframework.security.authentication.BadCredentialsException("Invalid or expired code"));
+
+        mockMvc.perform(post("/api/auth/oauth2/exchange")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"used\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void oauthExchange_blankCode_returns400() throws Exception {
+        mockMvc.perform(post("/api/auth/oauth2/exchange")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"\"}"))
+                .andExpect(status().isBadRequest());
     }
 
     // --- POST /api/auth/register ---

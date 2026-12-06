@@ -28,14 +28,14 @@ Configuración: [`FE/nginx.conf`](../FE/nginx.conf) (base) y [`FE/nginx.server.c
 | `/api/` | `api:8080` |
 | `/ws/` | `api:8080`, con upgrade a WebSocket y timeout de 24 h |
 | `/oauth2/`, `/login/oauth2/` | `api:8080`, con `X-Forwarded-Host` y `X-Forwarded-Port` tomados del `Host` |
-| `/actuator/`, `/swagger-ui`, `/v3/api-docs` | `api:8080` |
+| `/actuator/health`, `/swagger-ui`, `/v3/api-docs` | `api:8080` |
 | `/minio/` | `minio:9000`, con caché de un año |
 
 Los bundles compilados (con hash en el nombre) se cachean un año; en `nginx.server.conf`, imágenes y audio sin hash, 30 días. Se fuerza `charset utf-8` porque sin él se rompían los caracteres multibyte de los bundles.
 
 ## PostgreSQL
 
-- Esquema gestionado por **Flyway**: 60 migraciones ([`BE/src/main/resources/db/migration`](../BE/src/main/resources/db/migration)), con Hibernate en `ddl-auto: validate`.
+- Esquema gestionado por **Flyway**: 61 migraciones ([`BE/src/main/resources/db/migration`](../BE/src/main/resources/db/migration)), con Hibernate en `ddl-auto: validate`.
 - La tabla de posiciones es una **vista materializada** (`leaderboard`) que se refresca con `CONCURRENTLY` después del commit de cada partida clasificatoria. Si el refresh falla, se registra y la partida queda cerrada igual.
 - El estado de cada partida se guarda como **snapshot JSON** después de cada acción; al terminar se podan y quedan los últimos 3.
 - Los movimientos de la moneda del juego quedan en `wallet_transactions`, con motivo, referencia y saldo resultante.

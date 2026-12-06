@@ -4,12 +4,15 @@ import ar.edu.utn.frc.tup.piii.auth.dto.AuthResponse;
 import ar.edu.utn.frc.tup.piii.auth.dto.LoginResponse;
 import ar.edu.utn.frc.tup.piii.auth.service.AuthService;
 import ar.edu.utn.frc.tup.piii.auth.service.EmailVerificationService;
+import ar.edu.utn.frc.tup.piii.auth.service.OAuthCodeService;
 import ar.edu.utn.frc.tup.piii.auth.service.PasswordResetService;
 import ar.edu.utn.frc.tup.piii.shared.ratelimit.RateLimitService;
 import ar.edu.utn.frc.tup.piii.shared.security.JwtAuthenticationFilter;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -59,6 +62,9 @@ class AuthControllerHeaderExtractionTest {
     @MockBean
     private RateLimitService rateLimitService;
 
+    @MockBean
+    private OAuthCodeService oAuthCodeService;
+
     private static final String LOGIN_BODY = """
             {"usernameOrEmail":"ash@test.com","password":"Test1234!","rememberMe":false}
             """;
@@ -72,52 +78,15 @@ class AuthControllerHeaderExtractionTest {
         when(authService.login(any(), any(), any(), any())).thenReturn(TOKENS);
     }
 
-    // ---- extractClientIp: X-Forwarded-For con una sola IP ----
+    // ---- IP del cliente: los encabezados enviados por el cliente se ignoran ----
 
-    @Test
-    void login_singleXForwardedFor_usesForwardedIp() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"203.0.113.1", "203.0.113.1, 10.0.0.1, 172.16.0.1", "   "})
+    void login_xForwardedFor_isIgnored(String header) throws Exception {
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .header("X-Forwarded-For", "203.0.113.1")
-                        .content(LOGIN_BODY))
-                .andExpect(status().isOk());
-
-        verify(authService).login(any(), eq("203.0.113.1"), any(), any());
-    }
-
-    // ---- extractClientIp: X-Forwarded-For con múltiples IPs → toma la primera ----
-
-    @Test
-    void login_multipleXForwardedFor_usesFirstIp() throws Exception {
-        mockMvc.perform(post("/api/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .header("X-Forwarded-For", "203.0.113.1, 10.0.0.1, 172.16.0.1")
-                        .content(LOGIN_BODY))
-                .andExpect(status().isOk());
-
-        verify(authService).login(any(), eq("203.0.113.1"), any(), any());
-    }
-
-    // ---- extractClientIp: X-Forwarded-For con espacios y coma → trim del primer elemento ----
-
-    @Test
-    void login_xForwardedForWithLeadingSpaces_trimmed() throws Exception {
-        mockMvc.perform(post("/api/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .header("X-Forwarded-For", "  192.168.1.1  , 10.0.0.2")
-                        .content(LOGIN_BODY))
-                .andExpect(status().isOk());
-
-        verify(authService).login(any(), eq("192.168.1.1"), any(), any());
-    }
-
-    // ---- extractClientIp: X-Forwarded-For en blanco → cae al remoteAddr ----
-
-    @Test
-    void login_blankXForwardedFor_usesRemoteAddr() throws Exception {
-        mockMvc.perform(post("/api/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .header("X-Forwarded-For", "   ")
+                        .header("X-Forwarded-For", header)
+                        .header("X-Real-IP", "203.0.113.9")
                         .content(LOGIN_BODY))
                 .andExpect(status().isOk());
 
