@@ -181,21 +181,13 @@ Con el stack levantado, Swagger UI se abre en <http://localhost:8088/swagger-ui/
 
 ## Calidad
 
-El backend tiene **2610 tests, 0 fallos** en la última corrida de la suite (**6 de diciembre de 2026**).
-
-| Cobertura del backend (JaCoCo) | |
-|---|---|
-| Líneas | 96,5 % |
-| Instrucciones | 96,2 % |
-| Ramas | 86,7 % |
-
-La medición excluye DTO, entidades, configuración, seeds, métricas, jobs, excepciones y el handler de OAuth2 ([`pom.xml`](BE/pom.xml)).
+El backend se prueba con tests unitarios y de integración (JUnit 5, Mockito), y la cobertura se mide con JaCoCo. La medición excluye DTO, entidades, configuración, seeds, métricas, jobs, excepciones y el handler de OAuth2 ([`pom.xml`](BE/pom.xml)).
 
 | Nivel | Herramientas | Dónde |
 |---|---|---|
 | Unitarios del backend | JUnit 5, Mockito | [`BE/src/test`](BE/src/test) |
 | Integración del motor | Mulligan, evolución, knockout y condiciones de victoria | [`GameEngineIntegrationTest`](BE/src/test/java/ar/edu/utn/frc/tup/piii/game/service/GameEngineIntegrationTest.java) |
-| Unitarios del front | Karma, Jasmine (no incluidos en la corrida de arriba) | [`FE/src`](FE/src) |
+| Unitarios del front | Karma, Jasmine | [`FE/src`](FE/src) |
 | De punta a punta | Playwright: login hasta el lobby; crear un mazo, abrir una partida PvE y jugar un turno | [`FE/e2e`](FE/e2e) |
 
 ## Cómo levantarlo
@@ -256,7 +248,7 @@ Cómo configurar cada uno, cómo ver los mails con Mailpit, las variables de ent
 
 ## Mi rol
 
-Trabajé sobre todo en backend e infraestructura. Hice la observabilidad (Prometheus, Grafana, Tempo y cAdvisor), las sesiones y la autenticación (IP de confianza, verificación por correo), los pagos con Mercado Pago y el despliegue en el servidor del equipo.
+Trabajé sobre todo en backend e infraestructura. Hice la observabilidad (Prometheus, Grafana, Tempo y cAdvisor), las sesiones y la autenticación (IP de confianza, verificación por correo), los pagos con Mercado Pago y el despliegue en el servidor del equipo. También apoyé al equipo con las pruebas de punta a punta, la documentación y las correcciones posteriores a la entrega.
 
 | Área | Ejemplo en el código |
 |---|---|
