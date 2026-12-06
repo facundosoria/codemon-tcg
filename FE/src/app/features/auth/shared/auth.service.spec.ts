@@ -389,6 +389,20 @@ describe('AuthService', () => {
     expect(service.getRememberedUsername()).toBe('facundo');
   });
 
+  // ── exchangeOAuthCode ────────────────────────────────────────────────────
+
+  it('exchangeOAuthCode_envia_el_codigo_por_post_y_guarda_tokens', () => {
+    service.exchangeOAuthCode('one-time').subscribe();
+
+    const req = httpMock.expectOne(r => r.url.endsWith('/auth/oauth2/exchange'));
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ code: 'one-time' });
+    req.flush(MOCK_AUTH_RESPONSE);
+
+    expect(localStorage.getItem(ACCESS_TOKEN_KEY)).toBe(MOCK_AUTH_RESPONSE.accessToken);
+    expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe(MOCK_AUTH_RESPONSE.refreshToken);
+  });
+
   // ── verify2FA ────────────────────────────────────────────────────────────
 
   it('verify2FA_guarda_tokens_y_popula_usuario', fakeAsync(() => {

@@ -251,6 +251,18 @@ export class AuthService implements OnDestroy {
       );
   }
 
+  /** Canjea el código de un solo uso del callback de login social por los tokens. */
+  exchangeOAuthCode(code: string): Observable<AuthResponse> {
+    return this.http
+      .post<AuthResponse>(`${environment.apiUrl}/auth/oauth2/exchange`, { code })
+      .pipe(
+        tap((r) => {
+          localStorage.setItem(ACCESS_TOKEN_KEY, r.accessToken);
+          localStorage.setItem(REFRESH_TOKEN_KEY, r.refreshToken);
+        }),
+      );
+  }
+
   // Backend POST /api/auth/register returns tokens (auto-login after register).
   register(request: RegisterRequest): Observable<RegisterResponse> {
     return this.http

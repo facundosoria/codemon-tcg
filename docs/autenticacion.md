@@ -30,6 +30,7 @@ El login con Google o GitHub todavía **no** desplaza sesiones anteriores.
 
 - Tabla `trusted_ips` (migración V42). Cada IP vale **7 días**, y el plazo se renueva en cada ingreso desde ella.
 - La IP del registro queda como confiable.
+- La IP del cliente la fija el Nginx propio, que reemplaza `X-Forwarded-For` con la dirección que él ve; la API la toma de la conexión resuelta por Tomcat ([`ClientIp`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/shared/net/ClientIp.java)). Si se pone otro proxy delante, hay que configurar Nginx para que confíe en él.
 - Al ingresar con contraseña, se pide segundo factor si el usuario activó el 2FA **o** si la IP no está vigente en la lista.
 - El perfil `e2e` pone `codemon.auth.skip-untrusted-ip-2fa` en `true` para las pruebas automatizadas; el valor por defecto es `false`.
 - En el modo demo ([`docker-compose.demo.yml`](../docker-compose.demo.yml)) y solo si `EMAIL_USERNAME` está vacío, los códigos de verificación y 2FA se escriben en el log de la API en lugar de enviarse ([cómo entrar](../README.md#cómo-entrar-sin-correo)). El valor por defecto es `false`.
@@ -124,9 +125,14 @@ sequenceDiagram
     A->>P: canjea el código y pide el perfil
     A->>DB: busca la cuenta vinculada, o por email, o crea el usuario
     A->>DB: confía la IP, registra el ingreso y emite tokens
-    A-->>F: redirección a /auth/callback con los tokens
+    A->>A: guarda los tokens en Redis bajo un código (60 s)
+    A-->>F: redirección a /auth/callback?code=…
+    F->>A: POST /api/auth/oauth2/exchange
+    A-->>F: access + refresh (el código se borra)
     F->>A: GET /api/users/me
 ```
+
+Los tokens no viajan en la URL: el callback lleva un código de un solo uso y 60 segundos de vida ([`OAuthCodeService`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/auth/service/OAuthCodeService.java)), del que Redis guarda solo el hash como clave.
 
 [`OAuth2UserService`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/auth/service/OAuth2UserService.java):
 

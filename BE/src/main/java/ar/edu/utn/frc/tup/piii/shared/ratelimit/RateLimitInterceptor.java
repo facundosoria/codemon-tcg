@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.shared.ratelimit;
 
+import ar.edu.utn.frc.tup.piii.shared.net.ClientIp;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -30,7 +31,7 @@ public class RateLimitInterceptor implements HandlerInterceptor {
         int[] rule = RULES.get(path);
         if (rule == null) return true;
 
-        String ip = resolveClientIp(request);
+        String ip = ClientIp.from(request);
         String label = path.substring(path.lastIndexOf('/') + 1); // "login", "register", "create"
 
         if (!rateLimitService.isAllowed(label, ip, rule[0], rule[1])) {
@@ -40,13 +41,5 @@ public class RateLimitInterceptor implements HandlerInterceptor {
             return false;
         }
         return true;
-    }
-
-    private String resolveClientIp(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
-        }
-        return request.getRemoteAddr();
     }
 }

@@ -111,7 +111,7 @@ Usuario y contraseña o Google; desde una IP nueva se pide además un código po
 |---|---|---|
 | Entrada única | Nginx sirve la SPA y hace de proxy; la API no publica puerto | [`FE/nginx.conf`](FE/nginx.conf), [`docker-compose.yml`](docker-compose.yml) |
 | Juego | Las acciones entran por REST; los cambios salen por STOMP | [`GameController`](BE/src/main/java/ar/edu/utn/frc/tup/piii/game/controller/GameController.java), [`GameEventPublisher`](BE/src/main/java/ar/edu/utn/frc/tup/piii/game/adapter/observer/GameEventPublisher.java) |
-| Persistencia | PostgreSQL con 60 migraciones Flyway y un snapshot JSON por acción | [`db/migration`](BE/src/main/resources/db/migration), [`JpaSnapshotRepository`](BE/src/main/java/ar/edu/utn/frc/tup/piii/game/persistence/JpaSnapshotRepository.java) |
+| Persistencia | PostgreSQL con 61 migraciones Flyway y un snapshot JSON por acción | [`db/migration`](BE/src/main/resources/db/migration), [`JpaSnapshotRepository`](BE/src/main/java/ar/edu/utn/frc/tup/piii/game/persistence/JpaSnapshotRepository.java) |
 | Estado efímero | Redis: cola de matchmaking, lista negra de JWT, locks, presencia y límites | [`RedisConfig`](BE/src/main/java/ar/edu/utn/frc/tup/piii/shared/config/RedisConfig.java) |
 | Imágenes | MinIO, cargado desde pokemontcg.io en el primer arranque | [`CardSeedRunner`](BE/src/main/java/ar/edu/utn/frc/tup/piii/shared/seed/CardSeedRunner.java) |
 | Operación | Prometheus, Grafana y Tempo en el mismo Compose, con tableros versionados | [`infra/monitoring`](infra/monitoring) |
@@ -172,13 +172,13 @@ La interfaz de Swagger hoy no carga a través de Nginx (ver [Limitaciones conoci
 
 ## Calidad
 
-Suite completa del backend, ejecutada el **5 de diciembre de 2026**: **2584 tests, 0 fallos**.
+Suite completa del backend, ejecutada el **5 de diciembre de 2026**: **2599 tests, 0 fallos**.
 
 | Cobertura del backend (JaCoCo) | |
 |---|---|
-| Líneas | 96,3 % |
-| Instrucciones | 96,0 % |
-| Ramas | 86,6 % |
+| Líneas | 96,5 % |
+| Instrucciones | 96,2 % |
+| Ramas | 86,8 % |
 
 La medición excluye DTO, entidades, configuración, seeds, métricas, jobs, excepciones y el handler de OAuth2 ([`pom.xml`](BE/pom.xml)).
 
@@ -285,6 +285,10 @@ Trabajé sobre todo en backend e infraestructura: la observabilidad completa (Pr
 | El porcentaje de victorias se mostraba como fracción | [`leaderboard.component.ts`](FE/src/app/features/leaderboard/pages/leaderboard/leaderboard.component.ts) |
 | Las rutas inexistentes respondían 500 | 404 en [`GlobalExceptionHandler`](BE/src/main/java/ar/edu/utn/frc/tup/piii/shared/exception/GlobalExceptionHandler.java) |
 | El login con Google perdía el puerto detrás del proxy | Encabezados reenviados en [`FE/nginx.conf`](FE/nginx.conf) y [`nginx.server.conf`](FE/nginx.server.conf) |
+| La IP del cliente se podía declarar desde afuera | La fija Nginx y la API no lee encabezados: [`ClientIp`](BE/src/main/java/ar/edu/utn/frc/tup/piii/shared/net/ClientIp.java) |
+| Actuator estaba publicado entero | Solo `/actuator/health` sale por Nginx: [`FE/nginx.conf`](FE/nginx.conf) |
+| El login social pasaba los tokens por la URL | Código de un solo uso canjeado por POST: [`OAuthCodeService`](BE/src/main/java/ar/edu/utn/frc/tup/piii/auth/service/OAuthCodeService.java) |
+| Dos confirmaciones de un mismo pago podían pisarse | Cambio de estado condicional e id de pago único: [`MpPaymentServiceImpl`](BE/src/main/java/ar/edu/utn/frc/tup/piii/shop/service/MpPaymentServiceImpl.java) |
 | Faltaba un texto traducido en el tablero | [`es.json`](FE/public/i18n/es.json) y [`en.json`](FE/public/i18n/en.json) |
 | Dos paneles de Grafana se leían mal | [`codemon-sistema.json`](infra/monitoring/grafana/provisioning/dashboards/codemon-sistema.json) |
 
