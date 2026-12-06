@@ -196,11 +196,17 @@ La medición excluye DTO, entidades, configuración, seeds, métricas, jobs, exc
 
 ## Cómo levantarlo
 
-**Requisitos:** Docker con Compose v2, Bash y conexión a internet en el primer arranque.
+**Requisitos:** Docker con Compose v2 y conexión a internet en el primer arranque. [`start-demo.sh`](start-demo.sh) es un script de Bash: en Windows se corre desde Git Bash o WSL, o se usa el comando de PowerShell.
 
 ```bash
-cp .env.example .env     # opcional: el script lo copia si no existe
 ./start-demo.sh
+```
+
+En PowerShell, lo mismo que hace el script:
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+docker compose -f docker-compose.yml -f docker-compose.demo.yml --env-file .env up -d --build
 ```
 
 La primera vez la API descarga las imágenes de las cartas y tarda unos minutos más.
@@ -208,66 +214,35 @@ La primera vez la API descarga las imágenes de las cartas y tarda unos minutos 
 | Servicio | URL |
 |---|---|
 | Juego | <http://localhost:8088> |
+| Swagger UI | <http://localhost:8088/swagger-ui/index.html> |
 | Grafana (`GRAFANA_USER` / `GRAFANA_PASSWORD` del `.env`; en el de ejemplo, `admin` / `admin`) | <http://localhost:3000> |
 | Prometheus | <http://localhost:9090> |
 
-### Modo demo sin configuración
+### Cuentas para entrar
 
-No hace falta completar nada. [`start-demo.sh`](start-demo.sh) copia [`.env.example`](.env.example) y levanta el stack con esos valores.
+| Cuenta | Con qué arranca |
+|---|---|
+| `demo` / `demo1234` | 21.500 monedas, 3 mazos iniciales y 15 cartas. Alcanza para probar la tienda, la colección y las partidas |
+| `master` / `master1234` | Las 146 cartas y 9.999.999 monedas; sin mazos |
+| Nueva, registrándose con cualquier correo | 3 mazos iniciales; colección vacía y 0 monedas |
 
-#### Cómo entrar sin correo
-
-Sin servidor de correo, la API escribe en su log los códigos de verificación y de 2FA. Para verlos:
+El primer ingreso desde una IP nueva pide un código de 2FA. Sin correo configurado, el código sale en el log de la API:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.demo.yml --env-file .env logs api | grep "DEMO sin SMTP"
 ```
 
-| Cuenta | Cómo entrar | Con qué arranca |
-|---|---|---|
-| Nueva | Registrarse en <http://localhost:8088> con cualquier correo (puede ser inventado) y cargar el código del log en la pantalla de verificación | 3 mazos iniciales para jugar; colección vacía y 0 monedas |
-| De prueba: `master` / `master1234` | Al entrar desde una IP nueva pide el 2FA: el código está en el log | Las 146 cartas y 9.999.999 monedas; sin mazos |
+`demo` y `master` tienen contraseñas públicas y son para uso local. `demo` solo se crea en este modo.
 
-El código solo se escribe en el log si lo habilita [`docker-compose.demo.yml`](docker-compose.demo.yml) **y** `EMAIL_USERNAME` está vacío ([`EmailService`](BE/src/main/java/ar/edu/utn/frc/tup/piii/auth/service/EmailService.java)). La demo es solo para uso local, porque la contraseña de `master` es pública.
+### Qué necesita configuración
 
-#### Ver los mails sin una cuenta de correo
-
-Para ver cómo quedan los mails (código de 2FA, verificación de cuenta, recuperar contraseña) sin configurar SMTP hay un overlay opcional, [`docker-compose.mail.yml`](docker-compose.mail.yml). Suma [Mailpit](https://mailpit.axllent.org/) (`axllent/mailpit:v1.34.0`) y apunta la API a él (`mailpit:1025`, sin TLS ni usuario).
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.demo.yml -f docker-compose.mail.yml --env-file .env up -d --build
-```
-
-Los mails se leen en <http://127.0.0.1:8025> (solo en loopback). Con este overlay los códigos **ya no** van al log, llegan al buzón. Es solo para desarrollo.
-
-#### Qué funciona sin tocar nada
-
-| Función | Cómo probarla |
+| Qué | Sin configurarlo |
 |---|---|
-| Juego contra bots (fácil, medio y difícil) | Con una cuenta nueva se juega directamente; con `master`, primero hay que armar un mazo |
-| Colección | `master` ve las 146 cartas; una cuenta nueva la tiene vacía |
-| Mazos | Una cuenta nueva ya trae 3; con `master` se arma uno en el constructor, que tiene autocompletado |
-| Tienda: comprar y abrir sobres | **Con `master`.** Una cuenta nueva arranca con 0 monedas y las partidas no las otorgan |
-| Clasificatoria y ranking | Dos cuentas distintas en dos navegadores (o una ventana privada), ambas en la cola |
-| Grafana y Prometheus | <http://localhost:3000> (`admin` / `admin`) y <http://localhost:9090> |
+| Correo | No se envía nada. Los códigos de verificación y 2FA salen en el log, y recuperar contraseña no funciona |
+| Login con Google | El botón lleva a un error de Google |
+| Compra de monedas con Mercado Pago | Los paquetes se listan, pero la compra responde con error |
 
-#### Qué no funciona sin configurar
-
-| Qué | Sin configurar | Variables de `.env` | Dónde conseguirlas |
-|---|---|---|---|
-| Correo: verificación de cuenta, 2FA y recuperar contraseña | No se envía nada. Los códigos de verificación y 2FA salen en el log; **recuperar contraseña no funciona** | `EMAIL_USERNAME`, `EMAIL_PASSWORD` (servidor por defecto `smtp.gmail.com:587`, en `EMAIL_SMTP_HOST` y `EMAIL_SMTP_PORT`) | Con Gmail: la dirección y una [contraseña de aplicación](https://myaccount.google.com/apppasswords), que requiere verificación en dos pasos ([ayuda de Google](https://support.google.com/accounts/answer/185833)) |
-| Login con Google | El botón lleva a un error de Google (`The OAuth client was not found`) | `OAUTH_GOOGLE_CLIENT_ID`, `OAUTH_GOOGLE_SECRET` | [Google Cloud → Credenciales](https://console.cloud.google.com/apis/credentials): ID de cliente OAuth de tipo aplicación web, con el URI de redireccionamiento `http://localhost:8088/login/oauth2/code/google` |
-| Compra de monedas con Mercado Pago | Los paquetes se listan, pero la API responde con error al intentar comprar | `MP_ACCESS_TOKEN` (dejar `MP_SANDBOX=true`) | El Access Token **de prueba** de una aplicación de Mercado Pago Developers ([cómo obtener las credenciales](https://www.mercadopago.com.ar/developers/es/docs/checkout-pro/additional-content/credentials)) |
-
-Después de editar `.env`, volver a ejecutar `./start-demo.sh`.
-
-Las dos tablas de arriba las probé en un clon nuevo del repositorio. El envío de correo, el login con Google y el pago **no** los probé ahí con credenciales.
-
-#### Sobre las imágenes de MinIO
-
-La demo usa `bitnamilegacy/minio` y `bitnamilegacy/minio-client` porque las oficiales (`minio/minio` y `minio/mc`) ya no se descargan de Docker Hub. Son imágenes archivadas y sin actualizaciones, así que sirven para la demo local y **no para producción**. [`docker-compose.server.yml`](docker-compose.server.yml) apunta a las mismas para no dejar una referencia rota, pero ese despliegue no lo probé con ellas.
-
-![Salida de docker ps con los once contenedores del stack, su estado y sus puertos](docs/media/docker-compose-ps.png)
+Cómo configurar cada uno, cómo ver los mails con Mailpit, las variables de entorno y los problemas frecuentes están en la [guía para levantarlo en local](docs/levantar-local.md).
 
 ## Limitaciones conocidas
 
@@ -310,6 +285,7 @@ Trabajé sobre todo en backend e infraestructura. Hice la observabilidad (Promet
 | Documento | Contenido |
 |---|---|
 | [Galería](docs/galeria.md) | Todos los GIFs, agrupados por flujo |
+| [Levantarlo en local](docs/levantar-local.md) | Arranque, cuentas, correo, variables de entorno y problemas frecuentes |
 | [Arquitectura](docs/arquitectura.md) | Componentes, Nginx, PostgreSQL, Redis, MinIO y Docker Compose |
 | [Autenticación](docs/autenticacion.md) | Tokens, sesión única, IP de confianza, 2FA y OAuth2 |
 | [Juego y bots](docs/juego-y-bots.md) | Motor, dificultades, matchmaking, ELO y WebSocket |

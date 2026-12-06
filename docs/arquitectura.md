@@ -72,7 +72,7 @@ Todas las claves pasan por [`RedisKeyBuilder`](../BE/src/main/java/ar/edu/utn/fr
 
 Las imágenes de la API y del front se construyen en dos etapas (Maven → JRE 21 con usuario sin privilegios; Node 20 → Nginx). La API tiene un tope de 1 GB de memoria y 1,5 CPU. El front, de 192 MB.
 
-Sobre la imagen de MinIO que ya no está en Docker Hub, ver [Cómo levantarlo](../README.md#cómo-levantarlo).
+Sobre la imagen de MinIO y el resto del arranque, ver la [guía para levantarlo en local](levantar-local.md#minio).
 
 ## API
 

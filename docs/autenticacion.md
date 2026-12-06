@@ -33,7 +33,7 @@ El login con Google o GitHub todavía **no** desplaza sesiones anteriores.
 - La IP del cliente la fija el Nginx del stack, que reemplaza `X-Forwarded-For` con la dirección que él ve. La API la toma de la conexión resuelta por Tomcat ([`ClientIp`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/shared/net/ClientIp.java)). Si se pone otro proxy delante, hay que configurar Nginx para que confíe en él.
 - Al ingresar con contraseña, se pide segundo factor si el usuario activó el 2FA **o** si la IP no está vigente en la lista.
 - El perfil `e2e` pone `codemon.auth.skip-untrusted-ip-2fa` en `true` para las pruebas automatizadas; el valor por defecto es `false`.
-- En el modo demo ([`docker-compose.demo.yml`](../docker-compose.demo.yml)) y solo si `EMAIL_USERNAME` está vacío, los códigos de verificación y 2FA se escriben en el log de la API en lugar de enviarse ([cómo entrar](../README.md#cómo-entrar-sin-correo)). Por defecto esa opción está en `false`.
+- En el modo demo ([`docker-compose.demo.yml`](../docker-compose.demo.yml)) y solo si `EMAIL_USERNAME` está vacío, los códigos de verificación y 2FA se escriben en el log de la API en lugar de enviarse ([cómo entrar](levantar-local.md#entrar-sin-correo)). Por defecto esa opción está en `false`.
 - Cada ingreso se registra en `login_events` con IP, método, `User-Agent` y `Accept-Language`.
 
 ## Login con 2FA, IP de confianza y desplazamiento
