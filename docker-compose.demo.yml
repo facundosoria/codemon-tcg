@@ -52,6 +52,10 @@ services:
       # Solo demo: si EMAIL_USERNAME está vacío, los códigos de verificación y 2FA
       # se escriben en el log de la API en lugar de enviarse por correo.
       LOG_CODES_WITHOUT_SMTP: "true"
+      # Solo demo: crea el usuario `demo` con monedas, mazos iniciales y algunas cartas.
+      # La contraseña es pública, por eso esto no va en ningún otro compose.
+      DEMO_SEED_ACCOUNT: "true"
+      DEMO_ACCOUNT_PASSWORD: "demo1234"
     # En la primera corrida el CardSeedRunner descarga ~292 imágenes de pokemontcg.io
     # y las sube a MinIO. Con descargas en paralelo tarda ~1-2 min; se amplía
     # el start_period para que Docker no marque la API como unhealthy mientras seedea.

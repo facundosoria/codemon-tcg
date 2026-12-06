@@ -125,6 +125,11 @@ codemon:
     # Modo demo sin correo: con esto en true Y sin usuario SMTP, los códigos de verificación
     # y 2FA se escriben en el log. Default seguro (false); solo lo activa docker-compose.demo.yml.
     log-codes-without-smtp: ${LOG_CODES_WITHOUT_SMTP:false}
+  demo:
+    # Cuenta `demo` para probar en local. Default seguro (false): solo la activa
+    # docker-compose.demo.yml, que además define la contraseña. Ver DemoAccountSeedRunner.
+    seed-account: ${DEMO_SEED_ACCOUNT:false}
+    account-password: ${DEMO_ACCOUNT_PASSWORD:}
   auth:
     # Step-up 2FA por IP nueva. Default seguro (false). Solo el perfil `e2e` lo pone en true
     # para permitir login automatizado en tests E2E. Producción no lo activa.
