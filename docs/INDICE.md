@@ -5,6 +5,8 @@ Esta carpeta `docs/` contiene toda la documentacion del proyecto Codemon TCG baj
 > **Nuevo en el proyecto?** Leer primero [03-equipos/GUIA_PRIMER_DIA.md](03-equipos/GUIA_PRIMER_DIA.md) — prerequisitos, levantar el proyecto y comandos esenciales.
 >
 > **¿Evaluando la entrega?** Mapa de entregables obligatorios → ubicación en [ENTREGABLES.md](ENTREGABLES.md).
+>
+> **¿Solo querés levantarlo en local?** Guía corta en [levantar-local.md](levantar-local.md).
 
 ## Que hay en cada carpeta
 
