@@ -16,7 +16,7 @@
 | `prometheus`, `grafana`, `tempo` | 2.54, 11.2, 2.6 | Métricas, tableros y trazas |
 | `postgres_exporter`, `redis_exporter`, `cadvisor` | | Métricas de la base, de Redis y de los contenedores |
 
-El backend está separado por dominios (`auth`, `cards`, `decks`, `booster`, `shop`, `lobby`, `game`, `friends`, `users`, `shared`). Dentro de `game`, el paquete `engine` declara puertos ([`EventPublisherPort`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/port/EventPublisherPort.java), [`SnapshotRepositoryPort`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/port/SnapshotRepositoryPort.java), [`MatchClosurePort`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/port/MatchClosurePort.java), [`RandomizerPort`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/port/RandomizerPort.java)) cuyas implementaciones con STOMP y JPA están en otros paquetes. El front se organiza por *features* (`auth`, `game`, `lobby`, `shop`, `decks`, `collection`, `friends`, `leaderboard`, `profile`, `wallet`, `pokedex`, `home`).
+El backend está separado por dominios (`auth`, `cards`, `decks`, `booster`, `shop`, `lobby`, `game`, `friends`, `users`, `shared`). Dentro de `game`, el paquete `engine` declara puertos ([`EventPublisherPort`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/port/EventPublisherPort.java), [`SnapshotRepositoryPort`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/port/SnapshotRepositoryPort.java), [`MatchClosurePort`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/port/MatchClosurePort.java), [`RandomizerPort`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/port/RandomizerPort.java)). Las implementaciones, con STOMP y JPA, están en otros paquetes. El front está organizado por *features* (`auth`, `game`, `lobby`, `shop`, `decks`, `collection`, `friends`, `leaderboard`, `profile`, `wallet`, `pokedex`, `home`).
 
 ## Nginx
 
@@ -31,13 +31,13 @@ Configuración: [`FE/nginx.conf`](../FE/nginx.conf) (base) y [`FE/nginx.server.c
 | `/actuator/health`, `/swagger-ui`, `/v3/api-docs` | `api:8080` |
 | `/minio/` | `minio:9000`, con caché de un año |
 
-Los bundles compilados (con hash en el nombre) se cachean un año; en `nginx.server.conf`, imágenes y audio sin hash, 30 días. Se fuerza `charset utf-8` porque sin él se rompían los caracteres multibyte de los bundles.
+Los bundles compilados llevan hash en el nombre y se cachean un año. En `nginx.server.conf`, las imágenes y el audio (sin hash) se cachean 30 días. Las rutas de Swagger usan `^~` para que esa regla de caché por extensión no capture sus `.js` y `.css`. El `charset utf-8` está forzado porque sin él se rompían los caracteres multibyte de los bundles.
 
 ## PostgreSQL
 
-- Esquema gestionado por **Flyway**: 61 migraciones ([`BE/src/main/resources/db/migration`](../BE/src/main/resources/db/migration)), con Hibernate en `ddl-auto: validate`.
+- El esquema lo maneja **Flyway**, con 61 migraciones ([`BE/src/main/resources/db/migration`](../BE/src/main/resources/db/migration)) y Hibernate en `ddl-auto: validate`.
 - La tabla de posiciones es una **vista materializada** (`leaderboard`) que se refresca con `CONCURRENTLY` después del commit de cada partida clasificatoria. Si el refresh falla, se registra y la partida queda cerrada igual.
-- El estado de cada partida se guarda como **snapshot JSON** después de cada acción; al terminar se podan y quedan los últimos 3.
+- El estado de cada partida se guarda como **snapshot JSON** después de cada acción. Al terminar se podan y quedan los últimos 3.
 - Los movimientos de la moneda del juego quedan en `wallet_transactions`, con motivo, referencia y saldo resultante.
 
 ## Redis
@@ -59,7 +59,7 @@ Todas las claves pasan por [`RedisKeyBuilder`](../BE/src/main/java/ar/edu/utn/fr
 
 ## MinIO y el seed de cartas
 
-[`CardSeedRunner`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/shared/seed/CardSeedRunner.java) lee `seed/cards.json` (146 cartas del set XY1), descarga las imágenes de pokemontcg.io con 20 hilos y hasta 3 intentos, y las sube al bucket. Es idempotente: si las cartas ya están completas no hace nada. [`CardCatalogFlywayCallback`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/shared/seed/CardCatalogFlywayCallback.java) precarga filas mínimas antes de las migraciones que tienen claves foráneas contra el catálogo. Después corren los seeds de mazos iniciales, sobres, efectos de ataque y el mazo del bot difícil.
+[`CardSeedRunner`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/shared/seed/CardSeedRunner.java) lee `seed/cards.json` (146 cartas del set XY1), descarga las imágenes de pokemontcg.io con 20 hilos y hasta 3 intentos, y las sube al bucket. Es idempotente. Si las cartas ya están completas, no hace nada. [`CardCatalogFlywayCallback`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/shared/seed/CardCatalogFlywayCallback.java) precarga filas mínimas antes de las migraciones que tienen claves foráneas contra el catálogo. Después corren los seeds de mazos iniciales, sobres, efectos de ataque y el mazo del bot difícil.
 
 ## Docker Compose
 
@@ -70,7 +70,7 @@ Todas las claves pasan por [`RedisKeyBuilder`](../BE/src/main/java/ar/edu/utn/fr
 | `docker-compose.server.yml` | Deploy en el servidor: infraestructura propia y front en el puerto 80 (HTTP; HTTPS quedó pendiente) |
 | `docker-compose.e2e.yml` | Activa el perfil `e2e` para las pruebas con Playwright |
 
-Las imágenes de la API y del front se construyen en dos etapas (Maven → JRE 21 con usuario sin privilegios; Node 20 → Nginx). La API tiene tope de 1 GB de memoria y 1,5 CPU; el front, 192 MB.
+Las imágenes de la API y del front se construyen en dos etapas (Maven → JRE 21 con usuario sin privilegios; Node 20 → Nginx). La API tiene un tope de 1 GB de memoria y 1,5 CPU. El front, de 192 MB.
 
 Sobre la imagen de MinIO que ya no está en Docker Hub, ver [Cómo levantarlo](../README.md#cómo-levantarlo).
 
@@ -78,10 +78,10 @@ Sobre la imagen de MinIO que ya no está en Docker Hub, ver [Cómo levantarlo](.
 
 ![Swagger UI de la API](media/swagger.png)
 
-La documentación OpenAPI la genera springdoc (`/v3/api-docs`). Hoy solo escanea los paquetes `controllers`, `cards`, `auth` y `friends`.
+La documentación OpenAPI la genera springdoc (`/v3/api-docs`). Hoy solo escanea los paquetes `controllers`, `cards`, `auth` y `friends`. Con el stack levantado, Swagger UI se abre en <http://localhost:8088/swagger-ui/index.html>.
 
 ## Documentación del equipo relacionada
 
 [Diagramas](05-referencia-tecnica/DIAGRAMAS.md) · [Patrones de diseño](05-referencia-tecnica/PATRONES_DISENO.md) · [Base de datos](05-referencia-tecnica/BD_Y_TABLAS.md) · [Despliegue](07-infraestructura/MANUAL_DESPLIEGUE.md)
 
-Esa documentación es la de la entrega y en algunos puntos puede haber quedado atrás del código.
+Es la documentación de la entrega, así que en algunos puntos puede estar desactualizada respecto del código.

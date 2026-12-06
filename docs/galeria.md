@@ -2,7 +2,7 @@
 
 [← README](../README.md)
 
-Capturados el 5 de diciembre de 2026 sobre el stack local.
+Todos están grabados sobre el stack local.
 
 ## Acceso
 
@@ -14,7 +14,7 @@ Se escriben las credenciales y se entra al inicio del juego.
 
 ### Ingreso con 2FA por correo
 
-Desde una IP nueva: usuario y contraseña, pantalla del código, el mail abierto en Mailpit con el código y el ingreso al juego. Cuenta de prueba con correo inventado.
+Desde una IP nueva, después del usuario y la contraseña aparece la pantalla del código. El mail llega a Mailpit, se carga el código y se entra al juego. La cuenta es de prueba y el correo, inventado.
 
 ![Login con 2FA: pantalla del código, el mail en Mailpit y entrada al juego](media/login-2fa.gif)
 
@@ -122,6 +122,6 @@ Tablero Sistema: JVM, requests, pool de conexiones y latencia.
 
 ### Swagger
 
-Recorrido por los controladores y detalle de un endpoint.
+Recorrido por los controladores y detalle de un endpoint. Con el stack levantado se abre en <http://localhost:8088/swagger-ui/index.html>.
 
 ![Swagger UI de la API](media/swagger.gif)

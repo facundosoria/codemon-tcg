@@ -56,9 +56,9 @@ sequenceDiagram
 ### Decisiones
 
 - **Nunca se acredita por lo que diga el cliente o la notificación.** El sondeo, la confirmación por `payment_id` y el webhook terminan en `handleWebhook`, que le pregunta el estado a Mercado Pago.
-- **No repetir la acreditación:** el paso a `APPROVED` es un `UPDATE` condicionado a que el registro no lo esté; solo quien modifica la fila acredita, en la misma transacción. Además `mp_payment_id` es único en la base (migración V61).
-- **Entorno local:** Mercado Pago no puede llamar a `localhost`, por eso el front sondea. La preferencia no define `notification_url`; el webhook depende de la configuración de la cuenta.
-- **Vuelta desde el checkout:** las `back_urls` apuntan a `/shop`, pero la tienda vive en `/launcher/shop`; hoy lo que acredita en local es el sondeo desde la pestaña original.
+- **Cada pago se acredita una sola vez.** El paso a `APPROVED` es un `UPDATE` condicionado a que el registro no lo esté. Solo quien modifica la fila acredita, y lo hace en la misma transacción. Además `mp_payment_id` es único en la base (migración V61).
+- **Entorno local.** Mercado Pago no puede llamar a `localhost`, por eso el front sondea. La preferencia no define `notification_url`, así que el webhook depende de la configuración de la cuenta.
+- **Vuelta desde el checkout.** Las `back_urls` apuntan a `/shop`, pero la tienda está en `/launcher/shop`. Hoy, en local, lo que acredita es el sondeo desde la pestaña original.
 - El webhook es público y responde 200 ante notificaciones que no entiende.
 - El front deja de sondear si se cierra la pestaña (lo muestra como cancelado) o a los 2 minutos.
 - El historial paginado está en `GET /api/payments/history`.
@@ -72,9 +72,9 @@ sequenceDiagram
 | XY1 EX | 2.000 | 5 | 1 Common, 1 Uncommon, 1 Rare, 1 Rare Holo EX, 1 Rare Ultra |
 | Elementales (10 tipos) | 1.500 | 12 | cartas del tipo elegido, más Entrenadores |
 
-No hay probabilidades por ranura: la composición por rareza es **fija**, y dentro de cada rareza se mezcla y se toma sin repetir. En los elementales se mezcla todo el conjunto elegible y se toman 12.
+No hay probabilidades por ranura. La composición por rareza es **fija**, y dentro de cada rareza se mezcla y se toma sin repetir. En los elementales se mezcla todo el conjunto elegible y se toman 12.
 
-Compra ([`ShopServiceImpl`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/shop/service/ShopServiceImpl.java)), en una transacción: verificar saldo (`402` si no alcanza), descontar, escribir el movimiento en `wallet_transactions`, generar las cartas, sumarlas a la colección y registrar el sobre. Se pueden comprar varios a la vez con un solo débito.
+La compra ([`ShopServiceImpl`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/shop/service/ShopServiceImpl.java)) es una sola transacción. Verifica el saldo (`402` si no alcanza), lo descuenta, escribe el movimiento en `wallet_transactions`, genera las cartas, las suma a la colección y registra el sobre. Se pueden comprar varios sobres a la vez con un solo débito.
 
 La API tiene además un sobre diario sin costo con espera de 24 h en Redis ([`BoosterPackService`](../BE/src/main/java/ar/edu/utn/frc/tup/piii/booster/service/BoosterPackService.java)), que la tienda actual no usa.
 
@@ -83,7 +83,6 @@ En el front, [`pack-opening-overlay`](../FE/src/app/features/shop/components/pac
 ![Compra de un sobre con confirmación del saldo](media/sobres-compra.gif)
 
 ![Revelado de las cinco cartas y resumen del sobre](media/sobres-revelado.gif)
-
 
 ## Colección y mazos
 
