@@ -2,7 +2,7 @@
 
 [← README](../README.md)
 
-![Diagrama de arquitectura](media/arquitectura.svg)
+![Diagrama de arquitectura](media/arquitectura.png)
 
 ## Componentes
 

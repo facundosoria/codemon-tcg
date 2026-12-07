@@ -114,7 +114,7 @@ Este es el recorrido con 2FA, con el mail abierto en un buzón de prueba (Mailpi
 
 ## Arquitectura
 
-![Diagrama de arquitectura: los jugadores entran por Nginx, que sirve la SPA de Angular y reenvía a la API Spring Boot; la API usa PostgreSQL, Redis y MinIO, se integra con Mercado Pago, Google, SMTP y pokemontcg.io, y es observada por Prometheus, Grafana y Tempo](docs/media/arquitectura.svg)
+![Diagrama de arquitectura: los jugadores entran por Nginx, que sirve la SPA de Angular y reenvía a la API Spring Boot; la API usa PostgreSQL, Redis y MinIO, se integra con Mercado Pago, Google, SMTP y pokemontcg.io, y es observada por Prometheus, Grafana, cAdvisor y Tempo](docs/media/arquitectura.png)
 
 | Pieza | Decisión | Dónde se ve |
 |---|---|---|
@@ -125,7 +125,7 @@ Este es el recorrido con 2FA, con el mail abierto en un buzón de prueba (Mailpi
 | Imágenes | MinIO, cargado desde pokemontcg.io en el primer arranque | [`CardSeedRunner`](BE/src/main/java/ar/edu/utn/frc/tup/piii/shared/seed/CardSeedRunner.java) |
 | Operación | Prometheus, Grafana y Tempo en el mismo Compose, con tableros versionados | [`infra/monitoring`](infra/monitoring) |
 
-El detalle de los componentes, las claves de Redis y los archivos de Compose está en [docs/arquitectura.md](docs/arquitectura.md). El diagrama también está en [PNG](docs/media/arquitectura.png).
+El detalle de los componentes, las claves de Redis y los archivos de Compose está en [docs/arquitectura.md](docs/arquitectura.md).
 
 ## Ingeniería
 
